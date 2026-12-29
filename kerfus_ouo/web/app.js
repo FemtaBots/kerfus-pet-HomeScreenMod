@@ -679,7 +679,7 @@
       c.restore();
     }
 
-    // Nose, mouth, whiskers aligned with drawIdleFace baseline (zero seam shift)
+    // Nose, mouth, whiskers share ONE exact rest baseline across drawIdleFace & drawIdleClipFrame.
     c.fillStyle = fg;
     c.fill(NOSE_PATH);
     c.save();
@@ -688,9 +688,9 @@
     c.lineCap = 'round';
     c.lineJoin = 'round';
     c.beginPath();
-    c.moveTo(841.0, 771);
-    c.arc(900.0, 771, 59, Math.PI, 0, true);
-    c.arc(1018.0, 771, 59, Math.PI, 0, true);
+    c.moveTo(841.5, 770);
+    c.arc(900.5, 770, 59, Math.PI, 0, true);
+    c.arc(1018.5, 770, 59, Math.PI, 0, true);
     c.stroke();
     c.restore();
     c.save();
@@ -698,10 +698,10 @@
     c.lineWidth = 23.5;
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(162.2, 782.7); c.lineTo(232.0, 782.7);
-    c.moveTo(162.4, 871.8); c.lineTo(231.8, 854.4);
-    c.moveTo(1686.3, 782.6); c.lineTo(1756.3, 782.6);
-    c.moveTo(1686.6, 854.3); c.lineTo(1755.9, 871.7);
+    c.moveTo(161.1, 783.1); c.lineTo(230.9, 783.1);
+    c.moveTo(161.3, 872.2); c.lineTo(230.7, 854.8);
+    c.moveTo(1687.3, 783.1); c.lineTo(1757.3, 783.1);
+    c.moveTo(1687.6, 854.8); c.lineTo(1756.9, 872.2);
     c.stroke();
     c.restore();
   }
@@ -712,24 +712,22 @@
       return;
     }
     const fg = theme.fg;
-    // Live eye blink factor (0 = open, 1 = flat closed bar)
     let blinkClose = 0;
     if (state.blinkPhase > 0) {
       blinkClose = state.blinkPhase < 0.5 ? state.blinkPhase * 2 : (1 - state.blinkPhase) * 2;
     }
     const grumpyBrow = prefs.mood > 10 ? Math.min(1, (prefs.mood - 10) / 10) : 0;
-    const happyBrow = prefs.mood <= 2 ? 0.25 : 0;
     const patDrop = state.patEnergy;
 
-    // Eyebrows aligned with 03/05/06 baseline (752.8, 129) / (1165.8, 129)
+    // Eyebrows locked to exact 01_idle.svg rest (752,129)/(1166,129) so idleClips have 0.0px jump!
     c.save();
     c.strokeStyle = fg;
     c.lineWidth = 68;
     c.lineCap = 'round';
-    const browLift = -happyBrow * 18 + patDrop * 12 + grumpyBrow * 22;
+    const browLift = patDrop * 12 + grumpyBrow * 22;
     const browTilt = grumpyBrow * 0.42;
     c.save();
-    c.translate(752.8, 129 + browLift);
+    c.translate(752, 129 + browLift);
     c.rotate(browTilt);
     c.beginPath();
     c.moveTo(-39.4, 0);
@@ -737,7 +735,7 @@
     c.stroke();
     c.restore();
     c.save();
-    c.translate(1165.8, 129 + browLift);
+    c.translate(1166, 129 + browLift);
     c.rotate(-browTilt);
     c.beginPath();
     c.moveTo(-39.4, 0);
@@ -746,10 +744,10 @@
     c.restore();
     c.restore();
 
-    // Eyes aligned to 03/05/06 resting center (521.5, 539) / (1389.5, 539)
+    // Eyes locked to exact 01_idle.svg rest: L=(230,248,584,584)->(522,540), R=(1098,248,584,584)->(1390,540)
     const eyes = [
-      { cx: 521.5, cy: 539, side: -1, poke: state.pokeL },
-      { cx: 1389.5, cy: 539, side: 1, poke: state.pokeR },
+      { cx: 522, cy: 540, side: -1, poke: state.pokeL },
+      { cx: 1390, cy: 540, side: 1, poke: state.pokeR },
     ];
     for (const eye of eyes) {
       const localClose = Math.max(
@@ -760,7 +758,7 @@
       );
       const sy = Math.max(0.16, (1 - localClose * 0.84) * state.eyeScaleY);
       const sx = 1 + localClose * 0.14 + (1 - state.eyeScaleY) * 0.12;
-      const ow = 585 * sx;
+      const ow = 584 * sx;
       const oh = 584 * sy;
       const orx = Math.min(ow * 0.5, oh * 0.5, 292 * (1 - localClose * 0.65));
       const holeScale = Math.max(0, 1 - localClose * 1.45);
@@ -796,7 +794,7 @@
     c.fillStyle = fg;
     c.fill(NOSE_PATH);
 
-    // Mouth aligned to 03/05/06 resting y=771 (eliminates vertical jump)
+    // Mouth locked to exact shared baseline (841.5, 770)
     c.save();
     c.strokeStyle = fg;
     c.lineWidth = 30;
@@ -806,24 +804,24 @@
     const my = state.mouthPullY;
     c.beginPath();
     if (prefs.mood > 13 && Math.abs(my) < 10 && Math.abs(mx) < 10) {
-      c.moveTo(855, 816);
-      c.quadraticCurveTo(959.0, 746, 1063, 816);
+      c.moveTo(855.5, 815);
+      c.quadraticCurveTo(959.5, 745, 1063.5, 815);
     } else if (my > 14 || Math.abs(mx) > 12) {
-      const lcx = 900.0 + mx * 0.35;
-      const rcx = 1018.0 + mx * 0.35;
-      const bot = 830 + my;
-      c.moveTo(841.0 + mx * 0.15, 771 + my * 0.08);
-      c.quadraticCurveTo(lcx, bot, 959.0 + mx * 0.5, 771 + my * 0.32);
-      c.quadraticCurveTo(rcx, bot, 1077.0 + mx * 0.15, 771 + my * 0.08);
+      const lcx = 900.5 + mx * 0.35;
+      const rcx = 1018.5 + mx * 0.35;
+      const bot = 829 + my;
+      c.moveTo(841.5 + mx * 0.15, 770 + my * 0.08);
+      c.quadraticCurveTo(lcx, bot, 959.5 + mx * 0.5, 770 + my * 0.32);
+      c.quadraticCurveTo(rcx, bot, 1077.5 + mx * 0.15, 770 + my * 0.08);
     } else {
-      c.moveTo(841.0, 771);
-      c.arc(900.0, 771, 59, Math.PI, 0, true);
-      c.arc(1018.0, 771, 59, Math.PI, 0, true);
+      c.moveTo(841.5, 770);
+      c.arc(900.5, 770, 59, Math.PI, 0, true);
+      c.arc(1018.5, 770, 59, Math.PI, 0, true);
     }
     c.stroke();
     c.restore();
 
-    // Whiskers (follow cheek pinch!)
+    // Whiskers locked to exact 01_idle.svg coordinates
     c.save();
     c.strokeStyle = fg;
     c.lineWidth = 23.5;
@@ -833,10 +831,10 @@
     const rdx = state.cheekSide > 0 ? state.cheekPullX : 0;
     const rdy = state.cheekSide > 0 ? state.cheekPullY : 0;
     c.beginPath();
-    c.moveTo(162.2 + ldx, 782.7 + ldy); c.lineTo(232.0 + ldx * 0.5, 782.7 + ldy * 0.5);
-    c.moveTo(162.4 + ldx, 871.8 + ldy); c.lineTo(231.8 + ldx * 0.5, 854.4 + ldy * 0.5);
-    c.moveTo(1686.3 + rdx * 0.5, 782.6 + rdy * 0.5); c.lineTo(1756.3 + rdx, 782.6 + rdy);
-    c.moveTo(1686.6 + rdx * 0.5, 854.3 + rdy * 0.5); c.lineTo(1755.9 + rdx, 871.7 + rdy);
+    c.moveTo(161.1 + ldx, 783.1 + ldy); c.lineTo(230.9 + ldx * 0.5, 783.1 + ldy * 0.5);
+    c.moveTo(161.3 + ldx, 872.2 + ldy); c.lineTo(230.7 + ldx * 0.5, 854.8 + ldy * 0.5);
+    c.moveTo(1687.3 + rdx * 0.5, 783.1 + rdy * 0.5); c.lineTo(1757.3 + rdx, 783.1 + rdy);
+    c.moveTo(1687.6 + rdx * 0.5, 854.8 + rdy * 0.5); c.lineTo(1756.9 + rdx, 872.2 + rdy);
     c.stroke();
     c.restore();
   }
@@ -1058,12 +1056,14 @@
           state.blinkTimer = 2.6 + Math.random() * 2.8;
         }
       } else {
-        if (!idleBusy && IDLE_CLIPS.length > 0 && prefs.mood <= 12) {
+        if (!idleBusy && IDLE_CLIPS.length > 0 && prefs.mood <= 10 && Math.abs(state.gazeX) < 0.08 && Math.abs(state.gazeY) < 0.08) {
           state.idleClipCooldown -= dt;
           if (state.idleClipCooldown <= 0) {
             state.idleClipIdx = Math.floor(Math.random() * IDLE_CLIPS.length);
             state.idleClipTime = 0;
             state.blinkPhase = 0;
+            state.gazeX = 0;
+            state.gazeY = 0;
           }
         }
         if (state.idleClipIdx < 0) {

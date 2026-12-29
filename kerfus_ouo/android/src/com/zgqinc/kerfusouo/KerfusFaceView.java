@@ -762,12 +762,14 @@ public class KerfusFaceView extends View {
                     blinkTimer = 2.6f + random.nextFloat() * 2.8f;
                 }
             } else {
-                if (!idleBusy && !idleClips.isEmpty() && mood <= 12) {
+                if (!idleBusy && !idleClips.isEmpty() && mood <= 10 && Math.abs(gazeX) < 0.08f && Math.abs(gazeY) < 0.08f) {
                     idleClipCooldown -= dt;
                     if (idleClipCooldown <= 0f) {
                         idleClipIdx = random.nextInt(idleClips.size());
                         idleClipTime = 0f;
                         blinkPhase = 0f;
+                        gazeX = 0f;
+                        gazeY = 0f;
                     }
                 }
                 if (idleClipIdx < 0) {
@@ -913,17 +915,17 @@ public class KerfusFaceView extends View {
         strokePaint.setColor(fg);
         strokePaint.setStrokeWidth(30f);
         tmpPath.reset();
-        tmpRect.set(841.0f, 712f, 959.0f, 830f);
+        tmpRect.set(841.5f, 711f, 959.5f, 829f);
         tmpPath.addArc(tmpRect, 180f, -180f);
-        tmpRect.set(959.0f, 712f, 1077.0f, 830f);
+        tmpRect.set(959.5f, 711f, 1077.5f, 829f);
         tmpPath.arcTo(tmpRect, 180f, -180f, false);
         c.drawPath(tmpPath, strokePaint);
 
         strokePaint.setStrokeWidth(23.5f);
-        c.drawLine(162.2f, 782.7f, 232.0f, 782.7f, strokePaint);
-        c.drawLine(162.4f, 871.8f, 231.8f, 854.4f, strokePaint);
-        c.drawLine(1686.3f, 782.6f, 1756.3f, 782.6f, strokePaint);
-        c.drawLine(1686.6f, 854.3f, 1755.9f, 871.7f, strokePaint);
+        c.drawLine(161.1f, 783.1f, 230.9f, 783.1f, strokePaint);
+        c.drawLine(161.3f, 872.2f, 230.7f, 854.8f, strokePaint);
+        c.drawLine(1687.3f, 783.1f, 1757.3f, 783.1f, strokePaint);
+        c.drawLine(1687.6f, 854.8f, 1756.9f, 872.2f, strokePaint);
     }
 
     private void drawIdleFace(Canvas c, ThemePreset theme) {
@@ -934,40 +936,39 @@ public class KerfusFaceView extends View {
         int fg = theme.fg;
         float blinkClose = blinkPhase > 0f ? (blinkPhase < 0.5f ? blinkPhase * 2f : (1f - blinkPhase) * 2f) : 0f;
         float grumpyBrow = mood > 10 ? Math.min(1f, (mood - 10) / 10f) : 0f;
-        float happyBrow = mood <= 2 ? 0.25f : 0f;
 
-        // Eyebrows aligned with 03/05/06 resting baseline
+        // Eyebrows locked to exact 01_idle.svg rest so idleClips transition with 0.0px jump.
         strokePaint.setColor(fg);
         strokePaint.setStrokeWidth(68f);
-        float browLift = -happyBrow * 18f + patEnergy * 12f + grumpyBrow * 22f;
+        float browLift = patEnergy * 12f + grumpyBrow * 22f;
         float browDeg = grumpyBrow * 24f;
         c.save();
-        c.translate(752.8f, 129f + browLift);
+        c.translate(752f, 129f + browLift);
         c.rotate(browDeg);
         c.drawLine(-39.4f, 0f, 39.4f, 0f, strokePaint);
         c.restore();
         c.save();
-        c.translate(1165.8f, 129f + browLift);
+        c.translate(1166f, 129f + browLift);
         c.rotate(-browDeg);
         c.drawLine(-39.4f, 0f, 39.4f, 0f, strokePaint);
         c.restore();
 
-        // Eyes aligned to 03/05/06 resting center (521.5, 539) / (1389.5, 539)
+        // Eyes locked to exact 01_idle.svg rest: L=(522,540), R=(1390,540), 584x584 / 404x404.
         fillPaint.setColor(fg);
-        float[] cxs = new float[]{521.5f, 1389.5f};
+        float[] cxs = new float[]{522f, 1390f};
         int[] sides = new int[]{-1, 1};
         float[] pokes = new float[]{pokeL, pokeR};
         for (int i = 0; i < 2; i++) {
             float localClose = Math.max(blinkClose, Math.max(winkSide == sides[i] ? 0.96f : 0f, Math.max(pokes[i] > 0.25f ? 0.95f : 0f, patEnergy * 0.85f)));
             float sy = Math.max(0.16f, (1f - localClose * 0.84f) * eyeScaleY);
             float sx = 1f + localClose * 0.14f + (1f - eyeScaleY) * 0.12f;
-            float ow = 585f * sx, oh = 584f * sy;
+            float ow = 584f * sx, oh = 584f * sy;
             float orx = Math.min(ow * 0.5f, Math.min(oh * 0.5f, 292f * (1f - localClose * 0.65f)));
             float holeScale = Math.max(0f, 1f - localClose * 1.45f);
             float iw = 404f * holeScale * sx, ih = 404f * holeScale * sy;
             float irx = Math.min(iw * 0.5f, ih * 0.5f);
             float ex = cxs[i] + gazeX * 24f * (1f - localClose) * 0.35f;
-            float ey = 539f + gazeY * 16f * (1f - localClose) * 0.35f;
+            float ey = 540f + gazeY * 16f * (1f - localClose) * 0.35f;
 
             tmpPath.reset();
             tmpPath.setFillType(Path.FillType.EVEN_ODD);
@@ -998,36 +999,36 @@ public class KerfusFaceView extends View {
         fillPaint.setColor(fg);
         c.drawPath(idleNosePath, fillPaint);
 
-        // Mouth aligned to 03/05/06 resting y=771
+        // Mouth locked to exact shared baseline (841.5, 770)
         strokePaint.setColor(fg);
         strokePaint.setStrokeWidth(30f);
         tmpPath.reset();
         if (mood > 13 && Math.abs(mouthPullY) < 10f && Math.abs(mouthPullX) < 10f) {
-            tmpPath.moveTo(855f, 816f);
-            tmpPath.quadTo(959.0f, 746f, 1063f, 816f);
+            tmpPath.moveTo(855.5f, 815f);
+            tmpPath.quadTo(959.5f, 745f, 1063.5f, 815f);
         } else if (mouthPullY > 14f || Math.abs(mouthPullX) > 12f) {
             float mx = mouthPullX, my = mouthPullY;
-            tmpPath.moveTo(841.0f + mx * 0.15f, 771f + my * 0.08f);
-            tmpPath.quadTo(900.0f + mx * 0.35f, 830f + my, 959.0f + mx * 0.5f, 771f + my * 0.32f);
-            tmpPath.quadTo(1018.0f + mx * 0.35f, 830f + my, 1077.0f + mx * 0.15f, 771f + my * 0.08f);
+            tmpPath.moveTo(841.5f + mx * 0.15f, 770f + my * 0.08f);
+            tmpPath.quadTo(900.5f + mx * 0.35f, 829f + my, 959.5f + mx * 0.5f, 770f + my * 0.32f);
+            tmpPath.quadTo(1018.5f + mx * 0.35f, 829f + my, 1077.5f + mx * 0.15f, 770f + my * 0.08f);
         } else {
-            tmpRect.set(841.0f, 712f, 959.0f, 830f);
+            tmpRect.set(841.5f, 711f, 959.5f, 829f);
             tmpPath.addArc(tmpRect, 180f, -180f);
-            tmpRect.set(959.0f, 712f, 1077.0f, 830f);
+            tmpRect.set(959.5f, 711f, 1077.5f, 829f);
             tmpPath.arcTo(tmpRect, 180f, -180f, false);
         }
         c.drawPath(tmpPath, strokePaint);
 
-        // Whiskers
+        // Whiskers locked to exact 01_idle.svg coordinates
         strokePaint.setStrokeWidth(23.5f);
         float ldx = cheekSide < 0 ? cheekPullX : 0f;
         float ldy = cheekSide < 0 ? cheekPullY : 0f;
         float rdx = cheekSide > 0 ? cheekPullX : 0f;
         float rdy = cheekSide > 0 ? cheekPullY : 0f;
-        c.drawLine(162.2f + ldx, 782.7f + ldy, 232.0f + ldx * 0.5f, 782.7f + ldy * 0.5f, strokePaint);
-        c.drawLine(162.4f + ldx, 871.8f + ldy, 231.8f + ldx * 0.5f, 854.4f + ldy * 0.5f, strokePaint);
-        c.drawLine(1686.3f + rdx * 0.5f, 782.6f + rdy * 0.5f, 1756.3f + rdx, 782.6f + rdy, strokePaint);
-        c.drawLine(1686.6f + rdx * 0.5f, 854.3f + rdy * 0.5f, 1755.9f + rdx, 871.7f + rdy, strokePaint);
+        c.drawLine(161.1f + ldx, 783.1f + ldy, 230.9f + ldx * 0.5f, 783.1f + ldy * 0.5f, strokePaint);
+        c.drawLine(161.3f + ldx, 872.2f + ldy, 230.7f + ldx * 0.5f, 854.8f + ldy * 0.5f, strokePaint);
+        c.drawLine(1687.3f + rdx * 0.5f, 783.1f + rdy * 0.5f, 1757.3f + rdx, 783.1f + rdy, strokePaint);
+        c.drawLine(1687.6f + rdx * 0.5f, 854.8f + rdy * 0.5f, 1756.9f + rdx, 872.2f + rdy, strokePaint);
     }
 
     private void drawDizzyFace(Canvas c, ThemePreset theme) {
