@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="happy_1"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_happy">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zgqinc.kerfusouo"
+            android:targetClass="com.zgqinc.kerfusouo.MainActivity">
+            <extra android:name="expr" android:value="happy_1" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="happy_2"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_wink">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zgqinc.kerfusouo"
+            android:targetClass="com.zgqinc.kerfusouo.MainActivity">
+            <extra android:name="expr" android:value="happy_2" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="angry_2"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_angry">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zgqinc.kerfusouo"
+            android:targetClass="com.zgqinc.kerfusouo.MainActivity">
+            <extra android:name="expr" android:value="angry_2" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="sleep"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_sleep">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zgqinc.kerfusouo"
+            android:targetClass="com.zgqinc.kerfusouo.MainActivity">
+            <extra android:name="expr" android:value="sleep" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="dizzy"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_dizzy">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zgqinc.kerfusouo"
+            android:targetClass="com.zgqinc.kerfusouo.MainActivity">
+            <extra android:name="expr" android:value="dizzy" />
+        </intent>
+    </shortcut>
+</shortcuts>

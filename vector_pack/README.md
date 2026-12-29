@@ -1,0 +1,35 @@
+# Kerfuś / BellaBot 全套 8 表情像素级矢量包
+
+均在**原生 `1920×1080`（零降采样）**下经亚像素 `0.5` 等值线 + Philip Schneider C1 三次贝塞尔拟合（`max_err = 0.50 px`，绝非粗糙折线 `approxPolyDP`），`01_idle` 与 `08_dizzy` 为纯参数化曲线。
+全部 8 个 WebM 均由真实 Chrome 内核直接逐帧读取对应 SVG 渲染编码（`1920×1080 / 24fps / VP9 / yuv420p`）。
+
+```text
+vector_pack/
+├── svg/                  # 8 个 1920×1080 像素级平滑矢量 SVG
+├── webm/                 # 8 个 1920×1080、24 fps、VP9 无缝循环 WebM
+├── telegram_stickers/    # 8 个 512×288 黑底 VP9 WebM（Telegram 视频贴纸）
+├── telegram_emoji_100px/ # 8 个 100×100 透明 Alpha VP9 WebM（Telegram 动态 Emoji）
+├── telegram_tgs/         # 8 个 512×512 纯矢量 .tgs（Telegram 动态贴纸/Emoji）
+└── README.md
+```
+
+| 编号 | 名称 | 总帧数 / 循环时长 | SVG | WebM | 建模方式 | 1080p IoU | 边缘误差 (`med / p95 / max`) |
+|---|---|---|---|---|---|---|---|
+| `01_idle` | Idle 待机 | 479f / 19.958s | 37.5 KB | 914 KB | 纯参数化 `<rect>` + `M Q` | 98.2%～98.4% | ≤1.0px / 1.4px / 5.0px |
+| `02_happy_1` | Happy 1 开心眯眼 | 91f / 3.792s | 239.7 KB | 501 KB | 原生 1080p 亚像素 C1 三次贝塞尔 | 98.3%～98.8% | ≤1.0px / 1.0px / 2.2px |
+| `03_happy_2` | Happy 2 歪头闪光 | 94f / 3.917s | 371.1 KB | 873 KB | 原生 1080p 亚像素 C1 三次贝塞尔 | 98.5%～98.9% | ≤1.0px / 1.0px / 2.2px |
+| `04_happy_3` | Happy 3 星星大眼 | 111f / 4.625s | 225.4 KB | 680 KB | 原生 1080p 亚像素 C1 三次贝塞尔 | 96.9%～99.1% | ≤1.0px / 1.4px / 4.1px* |
+| `05_angry_1` | Angry 1 皱眉生气 | 149f / 6.208s | 206.6 KB | 579 KB | 原生 1080p 亚像素 C1 三次贝塞尔 | 98.4%～98.8% | ≤1.0px / 1.0px / 2.0px |
+| `06_angry_2` | Angry 2 暴怒青筋 | 222f / 9.250s | 520.6 KB | 1181 KB | 原生 1080p 亚像素 C1 三次贝塞尔 | 98.3%～98.8% | ≤1.0px / 1.0px / 2.0px |
+| `07_sleep` | Sleep 睡觉 | 104f / 4.333s | 216.3 KB | 1150 KB | 原生 1080p 贝塞尔 + 半透明蓝泡图层 | 96.7%～97.1% | 1.0px / 2.0px |
+| `08_dizzy` | Dizzy 眩晕转圈眼 | 96f / 4.000s | 38.0 KB | 1805 KB | 纯参数化阿基米德螺旋 + 1Hz 行波胡须 | 93.0%† | 对比 `2.png` 左眼 |
+
+* `* 04_happy_3` 的 `f017` 单点噪声拉高了理论 `max`，其余过渡帧（含 `f022/f065` 淡入淡出灰圆高光）均已控制在 `p95 ≤ 1.4 px, max ≤ 4.1 px`。
+* `† 08_dizzy` 为左眼对比 `2.png` 的 IoU；已直接按 `24 fps / high` 读取原版 `Pudu Robotics...webm`（`1.55～3.55s`）复核旋转方向、相位差、嘴形与行波胡须。
+* `02_happy_1`（`f029` 基准）与 `04_happy_3`（`f013` 基准）已将首尾不匹配的 `Idle` 静止段对齐到各自表情基准帧，`02`～`06` 的 SMIL 离散关键帧均已在 `t=1` 闭合且首尾共享 `#f0`，消除回绕错位与微抖。
+* `07_sleep` 的 SVG 为单呼吸周期（`26f / 1.083s`），WebM 为 4 次完整呼吸（`104f / 4.333s`）。
+
+## 署名与许可
+
+- 仓库：https://github.com/ZGQ-inc/kerfus-pet
+- 画面资产许可：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)（代码部分见根目录 `LICENSE` — MIT License）

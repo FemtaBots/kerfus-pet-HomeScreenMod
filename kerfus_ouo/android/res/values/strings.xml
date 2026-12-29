@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kerfuś OuO</string>
+    <string name="shortcut_happy">开心 &gt;&lt;</string>
+    <string name="shortcut_wink">歪头 Wink</string>
+    <string name="shortcut_angry">暴怒</string>
+    <string name="shortcut_sleep">睡觉</string>
+    <string name="shortcut_dizzy">眩晕</string>
+    <string name="shortcut_settings">设置</string>
+</resources>

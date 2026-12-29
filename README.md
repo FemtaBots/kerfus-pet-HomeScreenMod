@@ -1,1 +1,72 @@
 # kerfus-pet
+
+Kerfuś / BellaBot 全套 8 表情高清矢量资产包、Telegram 动态贴纸/表情包，以及受 `0u0` 启发制作的跨端互动电子宠物（Web + 原生 Android）。
+
+仓库地址：[https://github.com/ZGQ-inc/kerfus-pet](https://github.com/ZGQ-inc/kerfus-pet)
+
+## 目录结构
+
+```text
+kerfus-pet/
+├── vector_pack/
+│   ├── svg/                    # 8 个原生 1920×1080 像素级平滑矢量 SVG
+│   ├── webm/                   # 8 个 1920×1080、24 fps、VP9 无缝循环 WebM
+│   ├── telegram_stickers/      # 8 个 512×288 黑底 VP9 WebM（Telegram 视频贴纸）
+│   ├── telegram_emoji_100px/   # 8 个 100×100 透明 Alpha VP9 WebM（Telegram 动态 Emoji）
+│   └── telegram_tgs/           # 8 个 512×512 纯矢量 .tgs（Telegram Lottie 动态贴纸/Emoji）
+├── kerfus_ouo/
+│   ├── web/                    # 离线零依赖网页版（双击 index.html 即可运行）
+│   └── android/                # 零第三方依赖原生 Android 工程（API 21–36）
+├── LICENSE                     # MIT License（代码部分）
+├── LICENSE-ASSETS.md           # CC BY-NC-SA 4.0（SVG/WebM/TGS 等画面资产）
+└── README.md
+```
+
+## 全套 8 表情概览
+
+- `02_happy_1`～`07_sleep` 均在原生 `1920×1080`（零降采样）下以亚像素 `0.5` 等值线 + Philip Schneider C1 三次贝塞尔拟合（`max_err = 0.50 px`），`01_idle` 与 `08_dizzy` 为纯参数化曲线。
+- 全部 8 个 `webm/` 均由 Chrome 内核逐帧渲染对应 SVG 编码导出（`1920×1080 / 24 fps / VP9 / yuv420p`）。
+- 详细参数与边缘误差指标见 [`vector_pack/README.md`](./vector_pack/README.md)。
+
+| 编号 | 表情 | 1080p SVG / WebM | Telegram 视频贴纸 (`512×288`) | Telegram Emoji (`100×100` Alpha) | Telegram `.tgs` (`512×512` 60fps) |
+|---|---|---|---|---|---|
+| `01_idle` | Idle 待机（游移眼神/眨眼/挑眉） | `479f / 19.958s` | `71f / 2.959s` | `71f / 2.959s` | `177f / 2.950s` |
+| `02_happy_1` | Happy 1 开心眯眼 `> <` + 吐舌 | `91f / 3.792s` | `71f / 2.959s` | `71f / 2.959s` | `177f / 2.950s` |
+| `03_happy_2` | Happy 2 歪头 Wink + 闪光 | `94f / 3.917s` | `71f / 2.959s` | `71f / 2.959s` | `177f / 2.950s` |
+| `04_happy_3` | Happy 3 星星大眼 + 吐舌 | `111f / 4.625s` | `71f / 2.959s` | `71f / 2.959s` | `177f / 2.950s` |
+| `05_angry_1` | Angry 1 皱眉生气 | `149f / 6.208s` | `71f / 2.959s` | `71f / 2.959s` | `177f / 2.950s` |
+| `06_angry_2` | Angry 2 暴怒斜切眼 + 脉冲 💢 | `222f / 9.250s` | `70f / 2.917s` | `70f / 2.917s` | `175f / 2.917s` |
+| `07_sleep` | Sleep 睡觉 + 半透明蓝泡 + `Z` | `104f / 4.333s` | `52f / 2.167s` | `52f / 2.167s` | `130f / 2.167s` |
+| `08_dizzy` | Dizzy 眩晕螺旋眼 + 1Hz 行波胡须 | `96f / 4.000s` | `70f / 2.917s` | `70f / 2.917s` | `175f / 2.917s` |
+
+## 使用方式
+
+### 1. Telegram 贴纸与自定义表情
+直接将以下目录中的文件发送给 Telegram 官方 `@Stickers` 机器人即可创建对应合集：
+- **Video Stickers**：[`vector_pack/telegram_stickers/`](./vector_pack/telegram_stickers/)（`512×288` 黑底 VP9 WebM，全部 `< 256 KB`、`≤ 3s`）
+- **Custom Video Emoji**：[`vector_pack/telegram_emoji_100px/`](./vector_pack/telegram_emoji_100px/)（`100×100` 透明 Alpha `yuva420p` VP9 WebM，全部 `< 64 KB`、`≤ 3s`）
+- **Animated Stickers / Emoji (`.tgs`)**：[`vector_pack/telegram_tgs/`](./vector_pack/telegram_tgs/)（`512×512` `60 fps` 纯矢量 Lottie gzip，原生透明背景，全部 `< 64 KB`、`≤ 3s`）
+
+### 2. Kerfuś OuO 网页版
+直接用现代浏览器打开 [`kerfus_ouo/web/index.html`](./kerfus_ouo/web/index.html) 即可离线运行（无需构建或本地服务器）。
+
+- **触控/鼠标互动**：摸额头提升心情并眯眼、戳眼睛逐级生气（`angry_1` → `angry_2`）、点鼻子随机开心、拖动嘴巴弹性拉伸、拖动脸颊捏脸害羞、快速左右拖拽或摇晃设备触发眩晕、空闲自动进入睡觉冒泡、待机时随机偶尔触发 `01_idle.svg` 的 6 段眼神游移与挑眉动画。
+- **键盘快捷键**：`1`–`8` 切换表情 · `Space` 暂停/继续 · `H` 显隐表情栏 · `M` 打开设置 · `S` 触发眩晕 · `F` 全屏。
+- **设置项**：锁定表情、固定心情、禁用嘴部拉伸、禁用倾斜眨眼、允许挂机睡觉、自动淡出角标、操作提示 Toast 开关（默认关闭）、心情滑条（`0–20`）与 6 套配色预设。
+
+### 3. Kerfuś OuO Android 原生版
+零第三方依赖原生 Java + Canvas 实现（`minSdk 21` / `targetSdk 36`，`sensorLandscape` 沉浸式全屏），支持加速度计摇晃眩晕、重力倾斜眨眼、震动反馈、`FLAG_KEEP_SCREEN_ON` 与桌面长按快捷表情（`shortcuts.xml`）。
+
+在已安装 Android SDK（`build-tools 36.1.0` + `platforms/android-36`）与 JDK 的 Windows 环境下可一键编译签名 APK：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
+```
+
+> 产物 APK 与签名密钥默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
+
+## 开源与授权声明（双重许可）
+
+- **代码部分**：采用 [**MIT License**](./LICENSE)（Copyright © 2026 ZGQ Inc.）。
+- **画面与矢量资产部分**（SVG / WebM / TGS 及派生路径数据、应用矢量图标）：采用 [**CC BY-NC-SA 4.0**](./LICENSE-ASSETS.md)（署名：[https://github.com/ZGQ-inc/kerfus-pet](https://github.com/ZGQ-inc/kerfus-pet)，非商业性使用，相同方式共享）。
+- **净室说明**：交互状态机设计参考了经典应用 `0u0`（Mike Inel 原作 / elPatrixF 移植）的交互理念，未包含或复用任何第三方 APK 代码或美术资源；本仓库也未包含任何原版机器人视频/图片素材。

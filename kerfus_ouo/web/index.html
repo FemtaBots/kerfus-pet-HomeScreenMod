@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Kerfuś OuO — 互动表情</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: rgba(20, 22, 28, 0.92);
+      --surface-border: rgba(255, 255, 255, 0.14);
+      --text: #f3f5f8;
+      --muted: #b2b9c7;
+      --accent: #1e93e5;
+      --accent-hover: #35a5f5;
+      --target-size: 32px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+    @media (pointer: coarse) {
+      :root { --target-size: 44px; }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    canvas#face {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+    /* Subtle corner status toast (shown briefly when interacting/shaking) */
+    .toast {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      translate: -50% 0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(18, 20, 26, 0.8);
+      border: 1px solid var(--surface-border);
+      color: var(--text);
+      font-size: 12.5px;
+      letter-spacing: 0.01em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Minimal auto-fading corner controls modeled after 0u0's corner menu button */
+    .corner-bar {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+      opacity: 0.32;
+      transition: opacity 0.22s ease;
+    }
+    .corner-bar:hover,
+    .corner-bar:focus-within,
+    .corner-bar.awake { opacity: 1; }
+    @media (hover: none) {
+      .corner-bar { opacity: 0.72; }
+    }
+    .corner-bar.hidden-btn { opacity: 0; pointer-events: none; }
+    .corner-bar.hidden-btn:focus-within { opacity: 1; pointer-events: auto; }
+
+    button, select {
+      appearance: none;
+      font: inherit;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid var(--surface-border);
+      border-radius: 999px;
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 6px 12px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out;
+    }
+    button:hover, select:hover { background: rgba(255, 255, 255, 0.17); }
+    button:active { scale: 0.96; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    :where(a, button, input, select, summary):focus-visible {
+      outline: 2px solid #7ecbff;
+      outline-offset: 2px;
+    }
+
+    /* Quick expression dock (auto-hides to keep screen pure like BellaBot / 0u0) */
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: calc(14px + var(--safe-bottom));
+      translate: -50% 0;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      max-inline-size: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(16, 18, 24, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--surface-border);
+      transition: opacity 0.24s ease, translate 0.24s ease;
+    }
+    .dock.collapsed {
+      opacity: 0;
+      pointer-events: none;
+      translate: -50% 10px;
+    }
+    .dock > button {
+      flex: 0 0 auto;
+      scroll-snap-align: center;
+      white-space: nowrap;
+    }
+
+    /* Native modal settings dialog */
+    dialog:modal {
+      overscroll-behavior: contain;
+      width: min(440px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+      max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+      padding: 0;
+      margin: auto;
+      border: 1px solid var(--surface-border);
+      border-radius: 20px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow-y: auto;
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(4px);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog[open] {
+        animation: dialog-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+      }
+      @keyframes dialog-in {
+        from { opacity: 0; scale: 0.95; }
+      }
+    }
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .dlg-head h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      text-wrap: balance;
+    }
+    .dlg-body {
+      padding: 14px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section-title {
+      margin: 4px 0 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-block-size: var(--target-size);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+    }
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      min-block-size: 28px;
+      cursor: pointer;
+    }
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .swatch {
+      width: var(--target-size);
+      height: var(--target-size);
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .tips {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+    .credits {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .credits a {
+      color: #7ecbff;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .credits a:hover { text-decoration: underline; }
+    .dlg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast, .corner-bar, .dock, button { transition-duration: 0.08s; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="face" aria-label="Kerfuś 互动表情画布：点击眼睛、鼻子、脸颊或摸头互动"></canvas>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="corner-bar" id="corner-bar">
+      <button type="button" id="toggle-play" title="暂停/继续动画 (Space)">暂停</button>
+      <button type="button" id="toggle-dock" title="显示/隐藏底部表情栏 (H)">表情栏</button>
+      <button type="button" id="open-settings" command="show-modal" commandfor="settings-dialog" aria-label="打开设置 (M)" title="设置 (M)">⋯</button>
+    </div>
+
+    <nav class="dock" id="dock" aria-label="快捷表情切换">
+      <button type="button" data-expr="idle">待机</button>
+      <button type="button" data-expr="happy_1">开心 &gt;&lt;</button>
+      <button type="button" data-expr="happy_2">歪头 Wink</button>
+      <button type="button" data-expr="happy_3">星星眼</button>
+      <button type="button" data-expr="angry_1">生气</button>
+      <button type="button" data-expr="angry_2">暴怒 💢</button>
+      <button type="button" data-expr="sleep">睡觉</button>
+      <button type="button" data-expr="dizzy">眩晕</button>
+    </nav>
+  </main>
+
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dlg-head">
+      <h1 id="settings-title">Kerfuś OuO 设置</h1>
+      <form method="dialog">
+        <button type="submit" value="close" aria-label="关闭设置">关闭</button>
+      </form>
+    </div>
+    <div class="dlg-body">
+      <div class="section-title">交互开关（还原 0u0 选项）</div>
+      <label class="toggle-row">
+        <span>锁定当前表情（延长恢复时间）</span>
+        <input type="checkbox" id="opt-lock" autofocus />
+      </label>
+      <label class="toggle-row">
+        <span>固定心情（停止自动变开心/变生气）</span>
+        <input type="checkbox" id="opt-static-mood" />
+      </label>
+      <label class="toggle-row">
+        <span>禁用嘴部拉伸</span>
+        <input type="checkbox" id="opt-no-mouth" />
+      </label>
+      <label class="toggle-row">
+        <span>禁用倾斜眨眼（陀螺仪/重力）</span>
+        <input type="checkbox" id="opt-no-tilt" />
+      </label>
+      <label class="toggle-row">
+        <span>允许挂机睡觉（空闲自动冒泡）</span>
+        <input type="checkbox" id="opt-sleep" />
+      </label>
+      <label class="toggle-row">
+        <span>自动淡出右上角按钮</span>
+        <input type="checkbox" id="opt-hide-btn" />
+      </label>
+      <label class="toggle-row">
+        <span>显示操作提示（Toast）</span>
+        <input type="checkbox" id="opt-toast" />
+      </label>
+
+      <div class="slider-row">
+        <div class="slider-meta">
+          <label for="opt-mood">心情值</label>
+          <span id="mood-readout">0 · 开心</span>
+        </div>
+        <input type="range" id="opt-mood" min="0" max="20" step="1" value="0" />
+      </div>
+
+      <div class="section-title">配色预设</div>
+      <div class="swatch-row" id="swatches" role="group" aria-label="屏幕与五官配色"></div>
+
+      <div class="dlg-actions">
+        <button type="button" id="btn-sensor" hidden>启用摇晃/倾斜传感器</button>
+        <button type="button" id="btn-shake">摇晃一下</button>
+        <button type="button" id="btn-fullscreen">全屏</button>
+      </div>
+
+      <p class="tips">
+        互动方式：摸额头会眯眼并提升心情；戳眼睛会弹跳并逐渐生气；点鼻子触发开心互动；拖动嘴巴可弹性拉伸；拖动脸颊可捏脸；剧烈摇晃设备或按 <kbd>S</kbd> 会进入眩晕转圈眼。键盘 <kbd>1</kbd>–<kbd>8</kbd> 切换表情，<kbd>Space</kbd> 暂停/播放，<kbd>H</kbd> 显隐表情栏，<kbd>M</kbd> 打开设置。
+      </p>
+
+      <div class="credits">
+        <span>仓库：<a href="https://github.com/ZGQ-inc/kerfus-pet" target="_blank" rel="noopener noreferrer">ZGQ-inc/kerfus-pet</a></span>
+        <span>代码 <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer">MIT</a> · 资产 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="kerfus-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
