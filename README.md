@@ -22,7 +22,52 @@ kerfus-pet/
 └── README.md
 ```
 
-## 全套 8 表情概览
+## 表情预览（2×4 自动播放 SVG）
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/01_idle.svg" alt="01_idle 待机" width="100%" /><br />
+      <sub><code>01_idle</code> · Idle 待机</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/02_happy_1.svg" alt="02_happy_1 开心" width="100%" /><br />
+      <sub><code>02_happy_1</code> · Happy 1 开心 <code>&gt; &lt;</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/03_happy_2.svg" alt="03_happy_2 歪头 Wink" width="100%" /><br />
+      <sub><code>03_happy_2</code> · Happy 2 歪头 Wink</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/04_happy_3.svg" alt="04_happy_3 星星眼" width="100%" /><br />
+      <sub><code>04_happy_3</code> · Happy 3 星星眼</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/05_angry_1.svg" alt="05_angry_1 生气" width="100%" /><br />
+      <sub><code>05_angry_1</code> · Angry 1 生气</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/06_angry_2.svg" alt="06_angry_2 暴怒" width="100%" /><br />
+      <sub><code>06_angry_2</code> · Angry 2 暴怒 💢</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/07_sleep.svg" alt="07_sleep 睡觉" width="100%" /><br />
+      <sub><code>07_sleep</code> · Sleep 睡觉</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./vector_pack/svg/08_dizzy.svg" alt="08_dizzy 眩晕" width="100%" /><br />
+      <sub><code>08_dizzy</code> · Dizzy 眩晕</sub>
+    </td>
+  </tr>
+</table>
+
+## 全套 8 表情参数
 
 - `02_happy_1`～`07_sleep` 均在原生 `1920×1080`（零降采样）下以亚像素 `0.5` 等值线 + Philip Schneider C1 三次贝塞尔拟合（`max_err = 0.50 px`），`01_idle` 与 `08_dizzy` 为纯参数化曲线。
 - 全部 8 个 `webm/` 均由 Chrome 内核逐帧渲染对应 SVG 编码导出（`1920×1080 / 24 fps / VP9 / yuv420p`）。
@@ -48,7 +93,7 @@ kerfus-pet/
 - **Animated Stickers / Emoji (`.tgs`)**：[`vector_pack/telegram_tgs/`](./vector_pack/telegram_tgs/)（`512×512` `60 fps` 纯矢量 Lottie gzip，原生透明背景，全部 `< 64 KB`、`≤ 3s`）
 
 ### 2. Kerfuś OuO 网页版
-直接用现代浏览器打开 [`kerfus_ouo/web/index.html`](./kerfus_ouo/web/index.html) 即可离线运行（无需构建或本地服务器）。
+直接用现代浏览器打开 [`kerfus_ouo/web/index.html`](./kerfus_ouo/web/index.html) 即可离线运行（无需构建或本地服务器）。界面采用 **Material Design 3 + 毛玻璃（Frosted Glass）** 风格：动态主题色联动玻璃态控制栏与设置弹窗、支持横向拖拽切换的 MD3 开关、连续进度条心情滑块、顶层进出场动画（含跨浏览器回退），以及按响应需求分级的表情过渡曲线（触控/戳眼/唤醒快速缓出，自动回待机与入睡柔和过渡）。
 
 - **触控/鼠标互动**：摸额头提升心情并眯眼、戳眼睛逐级生气（`angry_1` → `angry_2`）、点鼻子随机开心、拖动嘴巴弹性拉伸、拖动脸颊捏脸害羞、快速左右拖拽或摇晃设备触发眩晕、空闲自动进入睡觉冒泡、待机时随机偶尔触发 `01_idle.svg` 的 6 段眼神游移与挑眉动画。
 - **键盘快捷键**：`1`–`8` 切换表情 · `Space` 暂停/继续 · `H` 显隐表情栏 · `M` 打开设置 · `S` 触发眩晕 · `F` 全屏。

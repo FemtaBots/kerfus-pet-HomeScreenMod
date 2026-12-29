@@ -7,18 +7,42 @@
   const STORE_KEY = 'kerfus_ouo_prefs_v1';
 
   const THEMES = [
-    { id: 'classic', label: '经典白黑', bg: '#000000', fg: '#fdfdfd', blush: '255,130,170' },
-    { id: 'charcoal', label: '深灰屏', bg: '#19191b', fg: '#f4f4f6', blush: '255,136,178' },
-    { id: 'bellabot', label: 'BellaBot 青', bg: '#040a10', fg: '#6be7ff', blush: '255,112,184' },
-    { id: 'sakura', label: '樱花粉', bg: '#0d060a', fg: '#ffb6d5', blush: '255,88,150' },
-    { id: 'mint', label: '薄荷绿', bg: '#040d0a', fg: '#92ffd0', blush: '255,136,170' },
-    { id: 'amber', label: '琥珀暖', bg: '#0e0a04', fg: '#ffd478', blush: '255,120,112' },
+    {
+      id: 'classic', label: '经典白黑', bg: '#000000', fg: '#fdfdfd', blush: '255,130,170',
+      primary: '#7cc4ff', onPrimary: '#003258', container: 'rgba(124,196,255,0.22)', onContainer: '#e4f3ff',
+      glass: 'rgba(22,25,34,0.58)', glassStrong: 'rgba(18,21,29,0.74)',
+    },
+    {
+      id: 'charcoal', label: '深灰屏', bg: '#19191b', fg: '#f4f4f6', blush: '255,136,178',
+      primary: '#a5c8ff', onPrimary: '#0d315c', container: 'rgba(165,200,255,0.20)', onContainer: '#e8f1ff',
+      glass: 'rgba(34,34,40,0.60)', glassStrong: 'rgba(28,28,34,0.76)',
+    },
+    {
+      id: 'bellabot', label: 'BellaBot 青', bg: '#040a10', fg: '#6be7ff', blush: '255,112,184',
+      primary: '#6be7ff', onPrimary: '#003640', container: 'rgba(107,231,255,0.20)', onContainer: '#ddf9ff',
+      glass: 'rgba(10,24,34,0.58)', glassStrong: 'rgba(8,20,30,0.74)',
+    },
+    {
+      id: 'sakura', label: '樱花粉', bg: '#0d060a', fg: '#ffb6d5', blush: '255,88,150',
+      primary: '#ffb0d1', onPrimary: '#541232', container: 'rgba(255,176,209,0.20)', onContainer: '#ffe8f1',
+      glass: 'rgba(32,16,24,0.58)', glassStrong: 'rgba(26,12,20,0.74)',
+    },
+    {
+      id: 'mint', label: '薄荷绿', bg: '#040d0a', fg: '#92ffd0', blush: '255,136,170',
+      primary: '#82f5c5', onPrimary: '#003824', container: 'rgba(130,245,197,0.18)', onContainer: '#dcfff0',
+      glass: 'rgba(10,28,22,0.58)', glassStrong: 'rgba(8,23,18,0.74)',
+    },
+    {
+      id: 'amber', label: '琥珀暖', bg: '#0e0a04', fg: '#ffd478', blush: '255,120,112',
+      primary: '#ffd070', onPrimary: '#422c00', container: 'rgba(255,208,112,0.20)', onContainer: '#fff1d2',
+      glass: 'rgba(34,26,14,0.58)', glassStrong: 'rgba(28,20,10,0.74)',
+    },
   ];
 
   const EXPR_LABELS = {
     idle: '待机',
-    happy_1: '开心 ><',
-    happy_2: '歪头 Wink',
+    happy_1: '开心',
+    happy_2: '歪头',
     happy_3: '星星眼',
     angry_1: '生气',
     angry_2: '暴怒',
@@ -105,6 +129,7 @@
   const playBtn = document.getElementById('toggle-play');
   const dockBtn = document.getElementById('toggle-dock');
   const openSettingsBtn = document.getElementById('open-settings');
+  const closeSettingsBtn = document.getElementById('close-settings');
   const dlg = document.getElementById('settings-dialog');
   const optLock = document.getElementById('opt-lock');
   const optStaticMood = document.getElementById('opt-static-mood');
@@ -123,7 +148,12 @@
   // Offscreen buffer for mathematically exact zero-dip crossfades across all themes
   const transCanvas = document.createElement('canvas');
   const transCtx = transCanvas.getContext('2d');
-  const TRANSITION_SEC = 0.22;
+  const TRANSITION_STYLES = {
+    snappy: { dur: 0.12, easeOut: true },
+    expressive: { dur: 0.20, easeOut: false },
+    calm: { dur: 0.28, easeOut: false },
+    sleep: { dur: 0.36, easeOut: false },
+  };
 
   // State machine inspired by 0u0 v1.611 event sheet
   const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,6 +164,8 @@
     prevExpr: null,
     prevClipTime: 0,
     fadeProgress: 1,
+    fadeDur: TRANSITION_STYLES.calm.dur,
+    fadeEaseOut: false,
     exprTimer: 0,          // seconds until returning to resting idle (when > 0)
     idleSeconds: 0,
     idleClipIdx: -1,       // active 01_idle.svg sub-clip index (-1 = none)
@@ -187,12 +219,119 @@
 
   function applyTheme() {
     const t = currentTheme();
-    document.documentElement.style.setProperty('--bg', t.bg);
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--bg', t.bg);
+    rootStyle.setProperty('--md-primary', t.primary);
+    rootStyle.setProperty('--md-on-primary', t.onPrimary);
+    rootStyle.setProperty('--md-secondary-container', t.container);
+    rootStyle.setProperty('--md-on-secondary-container', t.onContainer);
+    rootStyle.setProperty('--md-glass-tint', t.glass);
+    rootStyle.setProperty('--md-glass-strong', t.glassStrong);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', t.bg);
     Array.from(swatchesEl.children).forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.theme === t.id);
     });
+  }
+
+  function syncSliderValue() {
+    optMood.style.setProperty('--attr-min', optMood.min || '0');
+    optMood.style.setProperty('--attr-max', optMood.max || '20');
+    optMood.style.setProperty('--control-value', optMood.value);
+    optMood.setAttribute('aria-valuetext', moodLabel(Number(optMood.value)));
+  }
+
+  function syncSwitchVisual(input) {
+    if (!input) return;
+    input.style.setProperty('--sw-pos', input.checked ? '1' : '0');
+  }
+
+  // Enable 1:1 horizontal thumb dragging on MD3 checkboxes/switches.
+  function attachSwitchDrag(input) {
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startPos = 0;
+    let curPos = 0;
+    const travel = 20;
+
+    input.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startPos = input.checked ? 1 : 0;
+      curPos = startPos;
+      input.setPointerCapture(e.pointerId);
+    });
+    input.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) {
+        moved = true;
+        input.classList.add('dragging');
+      }
+      if (!moved) return;
+      curPos = Math.max(0, Math.min(1, startPos + dx / travel));
+      input.style.setProperty('--sw-pos', curPos.toFixed(3));
+    });
+    const finish = () => {
+      if (!dragging) return;
+      dragging = false;
+      input.classList.remove('dragging');
+      if (moved) {
+        const next = curPos >= 0.5;
+        if (input.checked !== next) {
+          input.checked = next;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        syncSwitchVisual(input);
+        // Suppress the trailing synthetic click emitted right after dragging.
+        const suppress = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+        input.addEventListener('click', suppress, { capture: true, once: true });
+        setTimeout(() => input.removeEventListener('click', suppress, { capture: true }), 0);
+      }
+    };
+    input.addEventListener('pointerup', finish);
+    input.addEventListener('pointercancel', finish);
+    input.addEventListener('change', () => syncSwitchVisual(input));
+    syncSwitchVisual(input);
+  }
+
+  // Lazy discrete display-transition probe per Modern Web Guidance (guards Firefox/Safari exit).
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+      return false;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+  function supportsTopLayerExit() {
+    return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+  }
+  async function closeTopLayer(element) {
+    if (!element.open) return;
+    if (!supportsTopLayerExit()) {
+      element.setAttribute('data-closing', '');
+      const animations = element.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 1200)),
+        ]);
+      }
+      if (!element.hasAttribute('data-closing')) return;
+      element.removeAttribute('data-closing');
+    }
+    element.close();
   }
 
   function resize() {
@@ -242,10 +381,11 @@
     prefs.mood = Math.max(0, Math.min(20, Math.round(val)));
     optMood.value = String(prefs.mood);
     moodReadout.textContent = moodLabel(prefs.mood);
+    syncSliderValue();
     savePrefs();
   }
 
-  function setExpression(name, holdSec = 0, silent = false) {
+  function setExpression(name, holdSec = 0, silent = false, styleName = 'calm') {
     const changed = state.expr !== name;
     if (changed) {
       // Cancel any running SVG idle wander cleanly on expression switch.
@@ -253,9 +393,12 @@
       state.idleClipTime = 0;
       // Smoothly crossfade from the outgoing expression instead of hard-snapping.
       if (state.playing && !reduceMotionQuery.matches) {
+        const st = TRANSITION_STYLES[styleName] || TRANSITION_STYLES.calm;
         state.prevExpr = state.expr;
         state.prevClipTime = state.clipTime;
         state.fadeProgress = 0;
+        state.fadeDur = st.dur;
+        state.fadeEaseOut = st.easeOut;
       } else {
         state.prevExpr = null;
         state.fadeProgress = 1;
@@ -310,10 +453,14 @@
     cornerBar.classList.toggle('hidden-btn', prefs.hideCornerBtn);
     optMood.value = String(prefs.mood);
     moodReadout.textContent = moodLabel(prefs.mood);
+    syncSliderValue();
+    [optLock, optStaticMood, optNoMouth, optNoTilt, optSleep, optHideBtn, optToast].forEach(syncSwitchVisual);
     applyTheme();
     syncDockUI();
     updatePlayUI();
   }
+
+  [optLock, optStaticMood, optNoMouth, optNoTilt, optSleep, optHideBtn, optToast].forEach(attachSwitchDrag);
 
   // Build color swatch buttons
   for (const th of THEMES) {
@@ -332,14 +479,14 @@
     swatchesEl.appendChild(b);
   }
 
-  // Wire dock buttons
+  // Wire dock buttons (snappy response on direct selection)
   dockEl.querySelectorAll('button[data-expr]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.idleSeconds = 0;
       const expr = btn.dataset.expr;
       // Clicking from dock keeps expression playing until timeout (or forever if locked)
       const dur = expr === 'idle' || expr === 'sleep' ? 0 : (expr === 'dizzy' ? 4.2 : 3.6);
-      setExpression(expr, dur);
+      setExpression(expr, dur, false, 'snappy');
     });
   });
 
@@ -365,9 +512,17 @@
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
     dlg.addEventListener('pointerdown', (e) => { downOutside = isOutside(e); });
-    dlg.addEventListener('pointerup', (e) => { if (downOutside && isOutside(e)) dlg.close(); });
+    dlg.addEventListener('pointerup', (e) => { if (downOutside && isOutside(e)) closeTopLayer(dlg); });
   }
-  dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+  closeSettingsBtn.addEventListener('click', () => closeTopLayer(dlg));
+  dlg.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeTopLayer(dlg);
+  });
+  dlg.addEventListener('close', () => {
+    dlg.removeAttribute('data-closing');
+    dlg.returnValue = '';
+  });
 
   optLock.addEventListener('change', () => { prefs.lockEmotions = optLock.checked; savePrefs(); });
   optStaticMood.addEventListener('change', () => { prefs.staticMood = optStaticMood.checked; savePrefs(); });
@@ -392,8 +547,8 @@
   btnShake.addEventListener('click', () => {
     state.idleSeconds = 0;
     state.shakeEnergy = 20;
-    setExpression('dizzy', 4.0);
-    if (dlg.open) dlg.close();
+    setExpression('dizzy', 4.0, false, 'snappy');
+    if (dlg.open) closeTopLayer(dlg);
   });
 
   btnFullscreen.addEventListener('click', async () => {
@@ -488,7 +643,7 @@
     state.idleClipIdx = -1;
     state.idleClipTime = 0;
     if (state.expr === 'sleep') {
-      setExpression('idle', 0);
+      setExpression('idle', 0, false, 'snappy');
       state.eyeScaleY = 0.72;
       state.pointerMode = 'none';
       return;
@@ -531,27 +686,27 @@
       if (state.expr !== 'idle') return;
       if (state.patDistAcc > 420 && prefs.mood <= 4) {
         state.patDistAcc = 0;
-        setExpression(Math.random() < 0.55 ? 'happy_1' : 'happy_3', 2.8);
+        setExpression(Math.random() < 0.55 ? 'happy_1' : 'happy_3', 2.8, false, 'expressive');
       }
     } else if (state.pointerMode === 'mouth') {
       const dptX = (e.clientX - state.downX) / drawScale;
       const dptY = (e.clientY - state.downY) / drawScale;
       state.mouthPullX = Math.max(-120, Math.min(120, dptX * 0.65));
       state.mouthPullY = Math.max(-25, Math.min(145, dptY * 0.72));
-      if (state.expr !== 'idle') setExpression('idle', 0, true);
+      if (state.expr !== 'idle') setExpression('idle', 0, true, 'snappy');
     } else if (state.pointerMode === 'cheekL' || state.pointerMode === 'cheekR') {
       const dptX = (e.clientX - state.downX) / drawScale;
       const dptY = (e.clientY - state.downY) / drawScale;
       state.cheekPullX = Math.max(-90, Math.min(90, dptX * 0.6));
       state.cheekPullY = Math.max(-55, Math.min(55, dptY * 0.5));
       state.blushAlpha = Math.min(0.85, state.blushAlpha + 0.04);
-      if (state.expr !== 'idle') setExpression('idle', 0, true);
+      if (state.expr !== 'idle') setExpression('idle', 0, true, 'snappy');
     } else if (state.pointerMode === 'bg' || state.pointerMode === 'eyeL' || state.pointerMode === 'eyeR') {
       // Desktop rapid drag-shake triggers dizzy!
       if (Math.abs(dx) > 18) state.dragSpeedAcc += dist;
       if (state.dragSpeedAcc > 950) {
         state.dragSpeedAcc = 0;
-        setExpression('dizzy', 4.0);
+        setExpression('dizzy', 4.0, false, 'snappy');
         state.pointerMode = 'none';
       }
     }
@@ -574,10 +729,10 @@
         state.eyeScaleY = 0.72;
         state.blushAlpha = Math.max(state.blushAlpha, 0.75);
         if (!prefs.staticMood) setMood(prefs.mood + 2);
-        if (prefs.mood >= 18) setExpression('angry_2', 4.0);
-        else if (prefs.mood >= 11) setExpression('angry_1', 3.4);
+        if (prefs.mood >= 18) setExpression('angry_2', 4.0, false, 'snappy');
+        else if (prefs.mood >= 11) setExpression('angry_1', 3.4, false, 'snappy');
         else {
-          setExpression('idle', 0, true);
+          setExpression('idle', 0, true, 'snappy');
           state.blinkPhase = 0.01;
           showToast('戳到眼睛啦');
         }
@@ -585,10 +740,10 @@
         state.eyeScaleY = 0.78;
         state.blushAlpha = Math.max(state.blushAlpha, 0.75);
         if (prefs.mood >= 15) {
-          setExpression('angry_1', 3.2);
+          setExpression('angry_1', 3.2, false, 'snappy');
         } else {
           const picks = ['happy_1', 'happy_2', 'happy_3'];
-          setExpression(picks[Math.floor(Math.random() * picks.length)], 3.0);
+          setExpression(picks[Math.floor(Math.random() * picks.length)], 3.0, false, 'snappy');
           if (!prefs.staticMood) setMood(prefs.mood - 1);
         }
       } else if (mode === 'bg' && state.expr === 'idle') {
@@ -980,7 +1135,7 @@
     state.clipTime += dt;
     if (state.prevExpr) {
       state.prevClipTime += dt;
-      state.fadeProgress = Math.min(1, state.fadeProgress + dt / TRANSITION_SEC);
+      state.fadeProgress = Math.min(1, state.fadeProgress + dt / Math.max(0.01, state.fadeDur));
       if (state.fadeProgress >= 1) state.prevExpr = null;
     }
     if (state.expr === 'dizzy' || state.prevExpr === 'dizzy') state.dizzyTime += dt;
@@ -1088,7 +1243,7 @@
     if (state.expr !== 'idle' && state.expr !== 'sleep' && state.exprTimer > 0 && !prefs.lockEmotions) {
       state.exprTimer -= dt;
       if (state.exprTimer <= 0) {
-        setExpression('idle', 0, true);
+        setExpression('idle', 0, true, 'calm');
       }
     }
 
@@ -1103,7 +1258,7 @@
         }
       }
       if (prefs.allowSleep && !prefs.lockEmotions && state.idleSeconds > 22) {
-        setExpression('sleep', 0, true);
+        setExpression('sleep', 0, true, 'sleep');
       }
     }
   }
@@ -1112,7 +1267,9 @@
     const theme = currentTheme();
     if (state.prevExpr && state.fadeProgress < 1) {
       const t = state.fadeProgress;
-      const e = t * t * (3 - 2 * t); // smoothstep crossfade
+      const e = state.fadeEaseOut
+        ? 1 - (1 - t) * (1 - t) * (1 - t)
+        : t * t * (3 - 2 * t);
       drawExprTo(ctx, state.prevExpr, state.prevClipTime, theme);
       drawExprTo(transCtx, state.expr, state.clipTime, theme);
       ctx.save();
