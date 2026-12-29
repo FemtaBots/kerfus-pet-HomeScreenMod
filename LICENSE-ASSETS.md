@@ -11,7 +11,8 @@
   - `vector_pack/telegram_tgs/`
   - `kerfus_ouo/web/kerfus-data.js`
   - `kerfus_ouo/android/assets/kerfus_poses.json`
-  - `kerfus_ouo/android/res/drawable/ic_launcher.xml`
+  - `kerfus_ouo/android/res/drawable/ic_launcher*.xml`
+  - `kerfus_ouo/android/res/mipmap-anydpi*/ic_launcher*.xml`
 
 ---
 

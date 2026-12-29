@@ -6,20 +6,21 @@
 
 ```text
 kerfus_ouo/
-├── KerfusOuO-1.0.0.apk   # 已编译并签名好的 Android APK（Android 5.0+ / API 21–36）
 ├── web/                  # 离线零依赖网页版（双击 index.html 即可直接运行）
 │   ├── index.html
 │   ├── kerfus-data.js
 │   └── app.js
-├── android/              # 零第三方依赖原生 Android 工程
+├── android/              # 零第三方依赖原生 Kotlin Android 工程（API 21–36）
 │   ├── AndroidManifest.xml
-│   ├── build_apk.ps1     # 使用 aapt2 + javac + d8 + zipalign + apksigner 一键构建
+│   ├── build_apk.ps1     # 使用 aapt2 + javac(R) + kotlinc + d8 + zipalign + apksigner 一键构建
 │   ├── assets/kerfus_poses.json
-│   ├── res/              # 矢量图标、字符串、全屏主题、长按快捷方式 shortcuts.xml
+│   ├── res/              # 经典/MDY 自适应与单色图标、Monet 色值、主题、shortcuts.xml
 │   └── src/com/zgqinc/kerfusouo/
-│       ├── MainActivity.java
-│       ├── KerfusFaceView.java
-│       └── SettingsDialog.java
+│       ├── MainActivity.kt
+│       ├── KerfusFaceView.kt
+│       ├── KerfusTheme.kt
+│       ├── LauncherIconSwitcher.kt
+│       └── SettingsDialog.kt
 └── README.md
 ```
 
@@ -44,17 +45,22 @@ kerfus_ouo/
 - **实时参数化待机（`idle`）**：基于 `01_idle` 圆角矩形环几何，实时眼神跟随、随机眨眼+弹性回弹、摸头半垂眼+心情提升、戳眼逐级生气（`angry_1` → `angry_2` 脉冲 💢）、点鼻随机开心、嘴部弹性拉伸、脸颊拖拽+腮红、倾斜眨眼、空闲漂移与自动睡觉。
 - **精确矢量关键帧（`happy_1` / `happy_2` / `happy_3` / `angry_1` / `angry_2` / `sleep`）**：直接从 `vector_pack/svg/` 提取的亚像素 C1 三次贝塞尔动作段（`kerfus_poses.json` / `kerfus-data.js`，双端共用）。
 - **实时眩晕（`dizzy`）**：纯参数化阿基米德螺旋逆时针旋转（相位差 `180°`）+ `1 Hz` 外传正弦波胡须，响应摇晃传感器、`S` 键或桌面快速左右拖拽。
-- **Android 特性**：`sensorLandscape` 沉浸式全屏、`FLAG_KEEP_SCREEN_ON`（由“允许挂机睡觉”控制）、震动反馈、`SharedPreferences` 持久化、6 套配色主题、长按桌面图标快捷直达表情（`shortcuts.xml`）；所有表情切换均启用 `0.22s` 双缓冲 `smoothstep` 无闪烁淡入淡出过渡，并新增默认关闭的 **Toast 操作提示开关**。
+- **Android 特性（Kotlin 重构，v1.1.0）**：`sensorLandscape` 沉浸式全屏、`FLAG_KEEP_SCREEN_ON`（由“允许挂机睡觉”控制）、震动反馈、`SharedPreferences` 持久化、6 套固定配色主题、长按桌面图标快捷直达表情（`shortcuts.xml`）；所有表情切换均启用 `0.22s` 双缓冲 `smoothstep` 无闪烁淡入淡出过渡，并配备默认关闭的 **Toast 操作提示开关**。
+- **可选 Material You (MDY) 动态调色盘与主题图标（Android 12+）**：默认使用固定经典黑白配色与不带 `<monochrome>` 层的经典图标（不会随壁纸/系统主题图标变色）；仅在设置中显式启用 **“启用 Material You 动态调色盘（同步图标）”**（或选择“壁纸”预设）后，面部五官、设置弹窗、系统栏及桌面图标（`activity-alias` 切换至含 `system_neutral1`/`system_accent1` 与 Android 13+ `<monochrome>` 层的 `ic_launcher_dynamic`）才会跟随壁纸与深浅色模式实时取色；关闭后自动恢复上一套固定配色与经典图标。
 - **Web 快捷键**：`1`–`8` 切换表情、`Space` 暂停/继续、`H` 显隐表情栏、`M` 打开设置、`S` 触发摇晃眩晕、`F` 全屏。
 
 ## 重新构建 Android APK
+
+依赖本地 Android SDK（`build-tools 36.1.0` + `platforms/android-36`）、JDK 与 `kotlinc`（脚本自动查找 `PATH` 或 Android Studio 内置的 `plugins\Kotlin\kotlinc`）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1
 ```
 
+构建产物默认输出至仓库根部的 `local/releases/KerfusOuO-1.1.0.apk`（已在 `.gitignore` 中忽略）。
+
 ## 署名与许可
 
 - 仓库：https://github.com/ZGQ-inc/kerfus-pet
 - 代码许可（`web/*.html`、`web/app.js`、`android/src/**`、`build_apk.ps1`）：[MIT License](../LICENSE)
-- 画面资产许可（`kerfus-data.js`、`kerfus_poses.json`、`ic_launcher.xml` 及 `vector_pack/`）：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- 画面资产许可（`kerfus-data.js`、`kerfus_poses.json`、`ic_launcher*.xml` 及 `vector_pack/`）：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

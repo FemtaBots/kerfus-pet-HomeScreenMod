@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Intentionally omits <monochrome> so the classic icon stays fixed black/white even if system themed icons are on. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_classic_bg" />
+    <foreground android:drawable="@drawable/ic_launcher_classic_fg" />
+</adaptive-icon>
