@@ -14,7 +14,7 @@ kerfus_ouo/
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
 │   ├── gradle/libs.versions.toml   # AGP 9.5.3 / Compose BOM 2026.09.00 / DataStore 1.3.0
-│   ├── build_apk.ps1               # Gradle assembleRelease + bundleRelease + bundletool universal .apks
+│   ├── build_apk.ps1               # Gradle assembleRelease + bundleRelease + 扁平化 Split .apks
 │   └── app/
 │       ├── build.gradle.kts        # compileSdk 37 / minSdk 24 / targetSdk 37 / R8 + 4 ABIs
 │       └── src/main/
@@ -62,7 +62,7 @@ kerfus_ouo/
 
 ## 重新构建 Android APK
 
-依赖本地 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21、Gradle（脚本自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0；通过环境变量 `RELEASE_STORE_FILE` / `RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD` 传入正式签名，未设置时回退到 `app/debug.keystore`）及可选 `bundletool`（用于生成扁平化 `--mode=universal` `.apks`）：
+依赖本地 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21、Gradle（脚本自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0；通过环境变量 `RELEASE_STORE_FILE` / `RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD` 传入正式签名，未设置时回退到 `app/debug.keystore`）及可选 `bundletool`（用于导出根目录平铺的 `base.apk` + `split_config.*.apk` 分包 `.apks`）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1
