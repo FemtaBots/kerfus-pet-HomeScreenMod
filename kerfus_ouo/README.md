@@ -16,7 +16,7 @@ kerfus_ouo/
 │   ├── gradle/libs.versions.toml   # AGP 9.5.3 / Compose BOM 2026.09.00 / DataStore 1.3.0
 │   ├── build_apk.ps1               # 调用 Gradle :app:assembleRelease + apksigner 验签
 │   └── app/
-│       ├── build.gradle.kts        # compileSdk 37 / minSdk 24 / targetSdk 36 / R8 minify
+│       ├── build.gradle.kts        # compileSdk 37 / minSdk 24 / targetSdk 37 / 无混淆 Release
 │       └── src/main/
 │           ├── AndroidManifest.xml
 │           ├── assets/kerfus_poses.json
@@ -54,7 +54,7 @@ kerfus_ouo/
   - **UI 与状态**：`ComponentActivity` + `enableEdgeToEdge()` + Material 3（`ModalBottomSheet`、关闭 `IconButton`、`FilterChip`、可拖拽 `KerfusSwitch`、连续顺滑 `Slider`），遵循单向数据流 MVVM（`KerfusViewModel` + `StateFlow<KerfusUiState>` + `SharedFlow<KerfusEvent>` + `collectAsStateWithLifecycle()`），随系统语言自动切换 English（默认）与简体中文（`values-zh`）。
   - **交互与过渡动画**：直接触控（摸头、嘴部拉伸、捏脸、视线跟随、开关滑动、心情滑条拖动）保持 1:1 零延迟；关闭菜单与切换快捷表情统一走 `sheetState.hide()` 下滑退出（且切表情先即时触发表情反应再下滑收起）；自定义 `KerfusSwitch` 支持点击与横向拖拽（`Animatable` 连续落位 + 跨中点触感）；戳眼/点鼻/唤醒/摇晃眩晕及色块按下/选中态使用快速响应曲线（`0.12s` 三次缓出 / 高刚度弹簧）；主题配色/OLED/开关展开/自动回待机与入睡使用柔和过渡（`0.19s–0.36s`）。
   - **数据与系统集成**：`Jetpack DataStore Preferences` 异步持久化、`Dispatchers.IO` 异步解析 `kerfus_poses.json`、`sensorLandscape` 沉浸式全屏、`FLAG_KEEP_SCREEN_ON`、震动反馈、长按桌面图标快捷表情（`shortcuts.xml`），并配备默认关闭的 **Toast 操作提示开关**。
-  - **构建栈**：Gradle `9.8.0` + AGP `9.5.3`（内置 Kotlin `2.2.10`）+ Compose BOM `2026.09.00`（Compose `1.12.1` / Material 3 `1.4.0`），开启 R8 代码混淆与资源收缩。
+  - **构建栈**：Gradle `9.8.0` + AGP `9.5.3`（内置 Kotlin `2.2.10`）+ Compose BOM `2026.09.00`（Compose `1.12.1` / Material 3 `1.4.0`），`targetSdk 37`，Release 已关闭 R8 代码混淆与资源收缩。
 - **独立的 Material You (MDY) 配色、OLED 纯黑与主题图标（Android 12+）**：默认使用固定经典黑白配色与不带 `<monochrome>` 层的经典图标。二者在设置中**完全独立**：
   - **表情与菜单配色**：点击 **“壁纸 / Wallpaper”** 标签即可在固定预设与官方 M3 `dynamicDarkColorScheme` / `dynamicLightColorScheme` 之间平滑切换（不影响桌面图标），选中后会以 `AnimatedVisibility` 展开 **OLED 纯黑背景**开关（`#000000` 纯黑底色 + 深色高对比壁纸强调色，浅色系统模式下同样保持清晰可读）。
   - **主题/单色图标**：独立开关 **“Material You 主题图标”** 控制 `<activity-alias>` 切换 `ic_launcher_classic` 与 `ic_launcher_dynamic`（含 `system_neutral1`/`system_accent1` 与 Android 13+ `<monochrome>` 层）。切换时先落盘 DataStore 并弹出 Toast 提示，随后自动关闭应用以立即生效。
@@ -62,7 +62,7 @@ kerfus_ouo/
 
 ## 重新构建 Android APK
 
-依赖本地 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21 与 Gradle（脚本自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0；若 `app/debug.keystore` 存在则自动用于 Release 签名）：
+依赖本地 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21 与 Gradle（脚本自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0；通过环境变量 `RELEASE_STORE_FILE` / `RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD` 传入正式签名，未设置时回退到 `app/debug.keystore`）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1

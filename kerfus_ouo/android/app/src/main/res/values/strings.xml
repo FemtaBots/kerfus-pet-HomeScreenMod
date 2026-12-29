@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kerfuś OuO</string>
-    <string name="shortcut_happy">Happy &gt;&lt;</string>
+    <string name="shortcut_happy">Happy</string>
     <string name="shortcut_wink">Wink</string>
     <string name="shortcut_angry">Furious</string>
     <string name="shortcut_sleep">Sleep</string>
@@ -9,7 +9,7 @@
     <string name="shortcut_settings">Settings</string>
 
     <string name="expr_idle">Idle</string>
-    <string name="expr_happy_1">Happy &gt;&lt;</string>
+    <string name="expr_happy_1">Happy</string>
     <string name="expr_happy_2">Wink</string>
     <string name="expr_happy_3">Starry Eyes</string>
     <string name="expr_angry_1">Angry</string>
@@ -35,11 +35,11 @@
     <string name="chip_wallpaper">Wallpaper</string>
     <string name="label_dynamic_oled">OLED pure black background</string>
     <string name="hint_dynamic_oled">Uses pure #000000 with light wallpaper accent colors.</string>
-    <string name="hint_palette_dynamic">Face &amp; menu follow system wallpaper colors (independent of icon)</string>
-    <string name="hint_palette_dynamic_oled">Face &amp; menu use OLED black with wallpaper accents (independent of icon)</string>
+    <string name="hint_palette_dynamic">Face &amp; menu follow system wallpaper colors</string>
+    <string name="hint_palette_dynamic_oled">Face &amp; menu use OLED black with wallpaper accents</string>
     <string name="hint_palette_fixed">Fixed preset palette (tap Wallpaper to follow system colors)</string>
 
-    <string name="section_interactions">Interactions (0u0 Logic)</string>
+    <string name="section_interactions">Interactions</string>
     <string name="toggle_lock_emotions">Lock current expression</string>
     <string name="toggle_static_mood">Static mood (stop auto drift)</string>
     <string name="toggle_disable_mouth_stretch">Disable mouth stretch</string>

@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId = "com.zgqinc.kerfusouo"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 6
         versionName = "2.3.0"
 
@@ -19,18 +19,35 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("RELEASE_STORE_FILE").orEmpty()
+            val storePwd = System.getenv("RELEASE_STORE_PASSWORD").orEmpty()
+            val alias = System.getenv("RELEASE_KEY_ALIAS").orEmpty()
+            val keyPwd = System.getenv("RELEASE_KEY_PASSWORD").orEmpty().ifEmpty { storePwd }
+            if (storePath.isNotBlank() && file(storePath).exists() && storePwd.isNotBlank() && alias.isNotBlank()) {
+                storeFile = file(storePath)
+                storePassword = storePwd
+                keyAlias = alias
+                keyPassword = keyPwd
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
-            // Sign release builds with local debug keystore when present so APK is directly installable.
+            // Keep all classes/resources unobfuscated for direct inspection and stack traces.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            val releaseSigning = signingConfigs.getByName("release")
             val localKey = file("debug.keystore")
-            if (localKey.exists()) {
-                signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                releaseSigning.storeFile?.exists() == true -> releaseSigning
+                localKey.exists() -> signingConfigs.getByName("debug")
+                else -> null
             }
         }
         debug {

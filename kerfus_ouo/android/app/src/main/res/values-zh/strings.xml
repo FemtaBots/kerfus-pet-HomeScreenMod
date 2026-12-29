@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kerfuś OuO</string>
-    <string name="shortcut_happy">开心 &gt;&lt;</string>
-    <string name="shortcut_wink">歪头 Wink</string>
+    <string name="shortcut_happy">开心</string>
+    <string name="shortcut_wink">歪头</string>
     <string name="shortcut_angry">暴怒</string>
     <string name="shortcut_sleep">睡觉</string>
     <string name="shortcut_dizzy">眩晕</string>
     <string name="shortcut_settings">设置</string>
 
     <string name="expr_idle">待机</string>
-    <string name="expr_happy_1">开心 &gt;&lt;</string>
-    <string name="expr_happy_2">歪头 Wink</string>
+    <string name="expr_happy_1">开心</string>
+    <string name="expr_happy_2">歪头</string>
     <string name="expr_happy_3">星星眼</string>
     <string name="expr_angry_1">生气</string>
     <string name="expr_angry_2">暴怒</string>
@@ -35,18 +35,18 @@
     <string name="chip_wallpaper">壁纸</string>
     <string name="label_dynamic_oled">OLED 纯黑背景</string>
     <string name="hint_dynamic_oled">背景设为纯黑 #000000，搭配浅色壁纸强调色。</string>
-    <string name="hint_palette_dynamic">表情与菜单已跟随系统壁纸取色（与图标独立）</string>
-    <string name="hint_palette_dynamic_oled">表情与菜单已使用 OLED 纯黑 + 壁纸强调色（与图标独立）</string>
+    <string name="hint_palette_dynamic">表情与菜单已跟随系统壁纸取色</string>
+    <string name="hint_palette_dynamic_oled">表情与菜单已使用 OLED 纯黑 + 壁纸强调色</string>
     <string name="hint_palette_fixed">固定配色预设（点击“壁纸”即可跟随系统主题色）</string>
 
-    <string name="section_interactions">交互开关（0u0 逻辑）</string>
+    <string name="section_interactions">交互开关</string>
     <string name="toggle_lock_emotions">锁定当前表情</string>
     <string name="toggle_static_mood">固定心情（停止自动变化）</string>
     <string name="toggle_disable_mouth_stretch">禁用嘴部拉伸</string>
     <string name="toggle_disable_tilt_wink">禁用倾斜眨眼（重力）</string>
     <string name="toggle_allow_sleep">允许挂机睡觉（关闭常亮）</string>
     <string name="toggle_hide_corner_btn">隐藏右上角按钮（双击空白打开）</string>
-    <string name="toggle_show_toast">显示操作提示（Toast）</string>
+    <string name="toggle_show_toast">显示 Toast</string>
     <string name="label_mood_value">心情值：%1$d / 20</string>
 
     <string name="toast_poked_eye">戳到眼睛啦</string>
