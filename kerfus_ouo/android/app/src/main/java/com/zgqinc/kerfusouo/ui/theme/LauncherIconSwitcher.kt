@@ -1,12 +1,12 @@
-package com.zgqinc.kerfusouo
+package com.zgqinc.kerfusouo.ui.theme
 
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 
 /**
- * Switches between the fixed classic launcher icon and the Material You dynamic/monochrome icon
- * via <activity-alias>. Calling sync() is idempotent so unchanged theme taps avoid PM churn.
+ * Idempotently toggles between the fixed classic icon (no <monochrome>) and the
+ * Material You dynamic/monochrome icon via <activity-alias>.
  */
 object LauncherIconSwitcher {
     private const val CLASSIC_ALIAS = "com.zgqinc.kerfusouo.LauncherClassic"
@@ -14,7 +14,7 @@ object LauncherIconSwitcher {
 
     fun sync(context: Context, useDynamic: Boolean) {
         val pm = context.packageManager
-        val enableDynamic = useDynamic && KerfusTheme.isDynamicSupported
+        val enableDynamic = useDynamic && KerfusThemeConfig.isDynamicSupported
         val classicComp = ComponentName(context, CLASSIC_ALIAS)
         val dynamicComp = ComponentName(context, DYNAMIC_ALIAS)
 
@@ -31,20 +31,33 @@ object LauncherIconSwitcher {
 
         val curClassic = pm.getComponentEnabledSetting(classicComp)
         val curDynamic = pm.getComponentEnabledSetting(dynamicComp)
+        // Treat DEFAULT as the manifest values (Classic enabled, Dynamic disabled) to avoid a first-launch launcher refresh.
+        val classicAlreadyMatches = if (enableDynamic) {
+            curClassic == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        } else {
+            curClassic == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                curClassic == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        }
+        val dynamicAlreadyMatches = if (enableDynamic) {
+            curDynamic == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            curDynamic == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+                curDynamic == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        }
 
         // Enable target alias BEFORE disabling the old one so launchers never drop the icon.
         if (enableDynamic) {
-            if (curDynamic != targetDynamic) {
+            if (!dynamicAlreadyMatches) {
                 pm.setComponentEnabledSetting(dynamicComp, targetDynamic, PackageManager.DONT_KILL_APP)
             }
-            if (curClassic != targetClassic) {
+            if (!classicAlreadyMatches) {
                 pm.setComponentEnabledSetting(classicComp, targetClassic, PackageManager.DONT_KILL_APP)
             }
         } else {
-            if (curClassic != targetClassic) {
+            if (!classicAlreadyMatches) {
                 pm.setComponentEnabledSetting(classicComp, targetClassic, PackageManager.DONT_KILL_APP)
             }
-            if (curDynamic != targetDynamic) {
+            if (!dynamicAlreadyMatches) {
                 pm.setComponentEnabledSetting(dynamicComp, targetDynamic, PackageManager.DONT_KILL_APP)
             }
         }

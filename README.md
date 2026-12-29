@@ -16,7 +16,7 @@ kerfus-pet/
 │   └── telegram_tgs/           # 8 个 512×512 纯矢量 .tgs（Telegram Lottie 动态贴纸/Emoji）
 ├── kerfus_ouo/
 │   ├── web/                    # 离线零依赖网页版（双击 index.html 即可运行）
-│   └── android/                # 零第三方依赖原生 Kotlin Android 工程（API 21–36，可选 MDY 调色盘）
+│   └── android/                # 原生 Kotlin + Jetpack Compose Android 工程（M3 / MVVM / DataStore）
 ├── LICENSE                     # MIT License（代码部分）
 ├── LICENSE-ASSETS.md           # CC BY-NC-SA 4.0（SVG/WebM/TGS 等画面资产）
 └── README.md
@@ -54,16 +54,16 @@ kerfus-pet/
 - **键盘快捷键**：`1`–`8` 切换表情 · `Space` 暂停/继续 · `H` 显隐表情栏 · `M` 打开设置 · `S` 触发眩晕 · `F` 全屏。
 - **设置项**：锁定表情、固定心情、禁用嘴部拉伸、禁用倾斜眨眼、允许挂机睡觉、自动淡出角标、操作提示 Toast 开关（默认关闭）、心情滑条（`0–20`）与 6 套配色预设。
 
-### 3. Kerfuś OuO Android 原生版（Kotlin）
-零第三方依赖原生 Kotlin + Canvas 实现（`minSdk 21` / `targetSdk 36`，`sensorLandscape` 沉浸式全屏），支持加速度计摇晃眩晕、重力倾斜眨眼、震动反馈、`FLAG_KEEP_SCREEN_ON`、桌面长按快捷表情（`shortcuts.xml`），以及**仅在启用调色盘时激活的 Material You (MDY) 壁纸取色与主题/单色自适应图标**（Android 12+ / 13+，通过 `<activity-alias>` 在固定经典图标与动态图标间无缝切换）。
+### 3. Kerfuś OuO Android 原生版（Kotlin + Jetpack Compose）
+采用主流原生架构重构：**Kotlin + Jetpack Compose + Material 3 + MVVM / `StateFlow` / `SharedFlow` + Jetpack DataStore Preferences + Gradle Kotlin DSL（Version Catalog）**，`compileSdk 37` / `minSdk 24` / `targetSdk 36`，`sensorLandscape` 沉浸式全屏。支持 `withFrameNanos` 驱动的 Compose `Canvas` 矢量渲染、加速度计摇晃眩晕、重力倾斜眨眼、震动反馈、`FLAG_KEEP_SCREEN_ON`、桌面长按快捷表情（`shortcuts.xml`），以及**仅在启用调色盘时激活的 Material You (MDY) 壁纸取色（`dynamicDarkColorScheme` / `dynamicLightColorScheme`）与主题/单色自适应图标**（Android 12+ / 13+，通过 `<activity-alias>` 在固定经典图标与动态图标间无缝切换）。
 
-在已安装 Android SDK（`build-tools 36.1.0` + `platforms/android-36`）、JDK 与 Kotlin 编译器（自动检测 `PATH` 或 Android Studio 内置 `kotlinc`）的 Windows 环境下可一键编译签名 APK：
+在已安装 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21 与 Gradle（自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0）的 Windows 环境下可一键构建 R8 收缩并签名的 Release APK：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
 ```
 
-> 产物 APK（`local/releases/KerfusOuO-1.1.0.apk`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
+> 产物 APK（`local/releases/KerfusOuO-2.0.0.apk`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
 
 ## 开源与授权声明（双重许可）
 

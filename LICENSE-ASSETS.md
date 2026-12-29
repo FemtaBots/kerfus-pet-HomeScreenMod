@@ -2,7 +2,7 @@
 
 本仓库采用**代码与画面资产分离授权**：
 
-- **代码部分**（`kerfus_ouo/web/index.html`、`kerfus_ouo/web/app.js`、`kerfus_ouo/android/src/**`、`kerfus_ouo/android/build_apk.ps1` 及构建脚本等）：适用根目录 [`LICENSE`](./LICENSE)（**MIT License**）。
+- **代码部分**（`kerfus_ouo/web/index.html`、`kerfus_ouo/web/app.js`、`kerfus_ouo/android/app/src/main/java/**`、`kerfus_ouo/android/*.gradle.kts`、`kerfus_ouo/android/build_apk.ps1` 及构建脚本等）：适用根目录 [`LICENSE`](./LICENSE)（**MIT License**）。
 - **画面与矢量资产部分**（以下目录及衍生的矢量数据文件）：适用 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**：
   - `vector_pack/svg/`
   - `vector_pack/webm/`
@@ -10,9 +10,9 @@
   - `vector_pack/telegram_emoji_100px/`
   - `vector_pack/telegram_tgs/`
   - `kerfus_ouo/web/kerfus-data.js`
-  - `kerfus_ouo/android/assets/kerfus_poses.json`
-  - `kerfus_ouo/android/res/drawable/ic_launcher*.xml`
-  - `kerfus_ouo/android/res/mipmap-anydpi*/ic_launcher*.xml`
+  - `kerfus_ouo/android/app/src/main/assets/kerfus_poses.json`
+  - `kerfus_ouo/android/app/src/main/res/drawable/ic_launcher*.xml`
+  - `kerfus_ouo/android/app/src/main/res/mipmap-anydpi*/ic_launcher*.xml`
 
 ---
 
