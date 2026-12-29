@@ -18,6 +18,7 @@ google-services.json
 
 # Android packages & metadata
 *.apk
+*.apks
 *.aab
 *.idsig
 output-metadata.json

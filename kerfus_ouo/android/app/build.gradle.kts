@@ -14,6 +14,10 @@ android {
         versionCode = 6
         versionName = "2.3.0"
 
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
+
         vectorDrawables {
             useSupportLibrary = false
         }
@@ -39,9 +43,12 @@ android {
 
     buildTypes {
         release {
-            // Keep all classes/resources unobfuscated for direct inspection and stack traces.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             val releaseSigning = signingConfigs.getByName("release")
             val localKey = file("debug.keystore")
             signingConfig = when {
