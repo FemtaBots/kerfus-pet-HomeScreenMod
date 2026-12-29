@@ -31,5 +31,4 @@ vector_pack/
 
 ## 署名与许可
 
-- 仓库：https://github.com/ZGQ-inc/kerfus-pet
 - 画面资产许可：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)（代码部分见根目录 `LICENSE` — MIT License）

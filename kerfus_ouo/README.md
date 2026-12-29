@@ -60,7 +60,7 @@ kerfus_ouo/
   - **主题/单色图标**：独立开关 **“Material You 主题图标”** 控制 `<activity-alias>` 切换 `ic_launcher_classic` 与 `ic_launcher_dynamic`（含 `system_neutral1`/`system_accent1` 与 Android 13+ `<monochrome>` 层）。切换时先落盘 DataStore 并弹出 Toast 提示，随后自动关闭应用以立即生效。
 - **Web 快捷键**：`1`–`8` 切换表情、`Space` 暂停/继续、`H` 显隐表情栏、`M` 打开设置、`S` 触发摇晃眩晕、`F` 全屏。
 
-## 重新构建 Android APK
+## 构建 Android APK
 
 依赖本地 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21、Gradle（脚本自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0；通过环境变量 `RELEASE_STORE_FILE` / `RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD` 传入正式签名，未设置时回退到 `app/debug.keystore`）及可选 `bundletool`（用于导出根目录平铺的 `base.apk` + `split_config.*.apk` 分包 `.apks`）：
 
@@ -68,10 +68,7 @@ kerfus_ouo/
 powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1
 ```
 
-构建产物默认输出至仓库根部的 `local/releases/KerfusOuO-2.3.0.apk`、`.aab` 与 `.apks`（均已在 `.gitignore` 中忽略）。
-
 ## 署名与许可
 
-- 仓库：https://github.com/ZGQ-inc/kerfus-pet
 - 代码许可（`web/*.html`、`web/app.js`、`android/app/src/main/java/**`、`android/*.gradle.kts`、`android/build_apk.ps1`）：[MIT License](../LICENSE)
 - 画面资产许可（`kerfus-data.js`、`kerfus_poses.json`、`ic_launcher*.xml` 及 `vector_pack/`）：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

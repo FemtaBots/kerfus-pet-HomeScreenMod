@@ -2,8 +2,6 @@
 
 Kerfuś / BellaBot 全套 8 表情高清矢量资产包、Telegram 动态贴纸/表情包，以及受 `0u0` 启发制作的跨端互动电子宠物（Web + 原生 Android）。
 
-仓库地址：[https://github.com/ZGQ-inc/kerfus-pet](https://github.com/ZGQ-inc/kerfus-pet)
-
 ## 目录结构
 
 ```text
@@ -22,7 +20,7 @@ kerfus-pet/
 └── README.md
 ```
 
-## 表情预览（2×4 自动播放 SVG）
+## 表情预览
 
 <table>
   <tr>
@@ -108,10 +106,8 @@ kerfus-pet/
 powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
 ```
 
-> 产物（`local/releases/KerfusOuO-2.3.0.apk` / `.aab` / `.apks`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
-
 ## 开源与授权声明（双重许可）
 
-- **代码部分**：采用 [**MIT License**](./LICENSE)（Copyright © 2026 ZGQ Inc.）。
-- **画面与矢量资产部分**（SVG / WebM / TGS 及派生路径数据、应用矢量图标）：采用 [**CC BY-NC-SA 4.0**](./LICENSE-ASSETS.md)（署名：[https://github.com/ZGQ-inc/kerfus-pet](https://github.com/ZGQ-inc/kerfus-pet)，非商业性使用，相同方式共享）。
+- **代码部分**：采用 [**MIT License**](./LICENSE)。
+- **画面与矢量资产部分**（SVG / WebM / TGS 及派生路径数据、应用矢量图标）：采用 [**CC BY-NC-SA 4.0**](./LICENSE-ASSETS.md)，非商业性使用，相同方式共享）。
 - **净室说明**：交互状态机设计参考了经典应用 `0u0`（Mike Inel 原作 / elPatrixF 移植）的交互理念，未包含或复用任何第三方 APK 代码或美术资源；本仓库也未包含任何原版机器人视频/图片素材。
