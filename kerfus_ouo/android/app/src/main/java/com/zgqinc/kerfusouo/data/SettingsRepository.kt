@@ -27,6 +27,7 @@ class SettingsRepository(private val appContext: Context) {
         } else {
             rawTheme
         }
+        val rawDynamicIcon = prefs[Keys.USE_DYNAMIC_ICON] ?: false
         UserSettings(
             lockEmotions = prefs[Keys.LOCK_EMOTIONS] ?: false,
             staticMood = prefs[Keys.STATIC_MOOD] ?: false,
@@ -38,6 +39,7 @@ class SettingsRepository(private val appContext: Context) {
             mood = (prefs[Keys.MOOD] ?: 0).coerceIn(0, 20),
             themeId = resolvedTheme,
             lastFixedThemeId = prefs[Keys.LAST_FIXED_THEME_ID] ?: KerfusThemeConfig.CLASSIC_ID,
+            useDynamicIcon = rawDynamicIcon && KerfusThemeConfig.isDynamicSupported,
         )
     }
 
@@ -53,6 +55,7 @@ class SettingsRepository(private val appContext: Context) {
             prefs[Keys.MOOD] = settings.mood.coerceIn(0, 20)
             prefs[Keys.THEME_ID] = settings.themeId
             prefs[Keys.LAST_FIXED_THEME_ID] = settings.lastFixedThemeId
+            prefs[Keys.USE_DYNAMIC_ICON] = settings.useDynamicIcon
         }
     }
 
@@ -67,5 +70,6 @@ class SettingsRepository(private val appContext: Context) {
         val MOOD = intPreferencesKey("mood")
         val THEME_ID = stringPreferencesKey("theme_id")
         val LAST_FIXED_THEME_ID = stringPreferencesKey("last_fixed_theme_id")
+        val USE_DYNAMIC_ICON = booleanPreferencesKey("use_dynamic_icon")
     }
 }

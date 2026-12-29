@@ -3,10 +3,12 @@ package com.zgqinc.kerfusouo.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.zgqinc.kerfusouo.R
 import com.zgqinc.kerfusouo.data.KerfusPoseRepository
 import com.zgqinc.kerfusouo.data.SettingsRepository
 import com.zgqinc.kerfusouo.domain.FacePhysicsEngine
 import com.zgqinc.kerfusouo.ui.theme.KerfusThemeConfig
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -37,7 +39,7 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
         override fun onExpressionChanged(expr: Expression, notify: Boolean) {
             _uiState.update { it.copy(currentExpr = expr) }
             if (notify && _uiState.value.settings.showToast) {
-                _events.tryEmit(KerfusEvent.Toast(expr.label))
+                _events.tryEmit(KerfusEvent.ToastRes(expr.labelRes))
             }
         }
 
@@ -49,8 +51,8 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
             _events.tryEmit(KerfusEvent.Haptic(durationMs))
         }
 
-        override fun onToast(message: String) {
-            _events.tryEmit(KerfusEvent.Toast(message))
+        override fun onEyePoked() {
+            _events.tryEmit(KerfusEvent.ToastRes(R.string.toast_poked_eye))
         }
     }
 
@@ -58,12 +60,15 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val loadedSettings = settingsRepo.settingsFlow.first()
             _uiState.update { it.copy(settings = loadedSettings) }
-            _events.tryEmit(KerfusEvent.SyncIcon(loadedSettings.themeId == KerfusThemeConfig.DYNAMIC_ID))
+            // Startup icon sync is idempotent and must never close the app.
+            _events.tryEmit(KerfusEvent.SyncIcon(loadedSettings.useDynamicIcon, applyWithClose = false))
         }
         viewModelScope.launch {
             runCatching { poseRepo.loadPoses() }
                 .onSuccess { bundle -> _uiState.update { it.copy(poses = bundle) } }
-                .onFailure { err -> _events.tryEmit(KerfusEvent.Toast("资源加载失败: ${err.message}")) }
+                .onFailure { err ->
+                    _events.tryEmit(KerfusEvent.ToastRes(R.string.toast_load_failed, arg = err.message.orEmpty()))
+                }
         }
     }
 
@@ -72,23 +77,41 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
         val next = transform(previous)
         if (next == previous) return
         _uiState.update { it.copy(settings = next) }
-        if (next.themeId != previous.themeId) {
-            _events.tryEmit(KerfusEvent.SyncIcon(next.themeId == KerfusThemeConfig.DYNAMIC_ID))
-        }
         viewModelScope.launch {
             settingsRepo.save(next)
         }
     }
 
-    fun setDynamicPaletteEnabled(enabled: Boolean) {
+    /**
+     * Toggles the wallpaper-derived palette for face & M3 UI only (does not touch launcher icon).
+     */
+    fun toggleWallpaperPalette() {
         if (!KerfusThemeConfig.isDynamicSupported) return
         updateSettings { cur ->
-            if (enabled) {
-                val fixed = if (cur.themeId != KerfusThemeConfig.DYNAMIC_ID) cur.themeId else cur.lastFixedThemeId
-                cur.copy(themeId = KerfusThemeConfig.DYNAMIC_ID, lastFixedThemeId = fixed)
-            } else {
+            if (cur.themeId == KerfusThemeConfig.DYNAMIC_ID) {
                 cur.copy(themeId = cur.lastFixedThemeId.ifEmpty { KerfusThemeConfig.CLASSIC_ID })
+            } else {
+                cur.copy(themeId = KerfusThemeConfig.DYNAMIC_ID, lastFixedThemeId = cur.themeId)
             }
+        }
+    }
+
+    /**
+     * Switches the launcher icon independently of the face palette.
+     * Flushes DataStore and shows a warning Toast before closing the app to apply the alias change.
+     */
+    fun setDynamicIconEnabled(enabled: Boolean) {
+        if (!KerfusThemeConfig.isDynamicSupported) return
+        val state = _uiState.value
+        if (state.isApplyingIcon || state.settings.useDynamicIcon == enabled) return
+        val next = state.settings.copy(useDynamicIcon = enabled)
+        _uiState.update { it.copy(settings = next, isApplyingIcon = true) }
+        viewModelScope.launch {
+            settingsRepo.save(next)
+            // Always show this warning regardless of the interaction showToast toggle.
+            _events.emit(KerfusEvent.ToastRes(R.string.toast_icon_applying_close, longDuration = true))
+            delay(ICON_APPLY_DELAY_MS)
+            _events.emit(KerfusEvent.SyncIcon(useDynamic = enabled, applyWithClose = true))
         }
     }
 
@@ -99,11 +122,6 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
     fun selectExpression(expr: Expression, holdSec: Float = 0f, notify: Boolean = true) {
         val state = _uiState.value
         engine.setExpression(expr, state.poses, state.settings, engineCallbacks, holdSec, notify, state.isPaused)
-    }
-
-    fun triggerDizzy() {
-        _events.tryEmit(KerfusEvent.Haptic(45))
-        selectExpression(Expression.DIZZY, holdSec = 4.2f, notify = true)
     }
 
     fun setSettingsOpen(open: Boolean) {
@@ -117,5 +135,9 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
     fun onAccelerometer(axG: Float, ayG: Float, azG: Float) {
         val state = _uiState.value
         engine.onAccelerometer(axG, ayG, azG, state.poses, state.settings, engineCallbacks)
+    }
+
+    private companion object {
+        const val ICON_APPLY_DELAY_MS = 950L
     }
 }

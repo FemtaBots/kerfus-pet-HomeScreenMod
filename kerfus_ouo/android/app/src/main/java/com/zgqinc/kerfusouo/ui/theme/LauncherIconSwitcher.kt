@@ -12,7 +12,7 @@ object LauncherIconSwitcher {
     private const val CLASSIC_ALIAS = "com.zgqinc.kerfusouo.LauncherClassic"
     private const val DYNAMIC_ALIAS = "com.zgqinc.kerfusouo.LauncherDynamic"
 
-    fun sync(context: Context, useDynamic: Boolean) {
+    fun sync(context: Context, useDynamic: Boolean, applyWithClose: Boolean = false) {
         val pm = context.packageManager
         val enableDynamic = useDynamic && KerfusThemeConfig.isDynamicSupported
         val classicComp = ComponentName(context, CLASSIC_ALIAS)
@@ -45,20 +45,23 @@ object LauncherIconSwitcher {
                 curDynamic == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
         }
 
+        // Passing 0 when disabling the old alias lets Android close the app so launchers refresh immediately.
+        val disableFlags = if (applyWithClose) 0 else PackageManager.DONT_KILL_APP
+
         // Enable target alias BEFORE disabling the old one so launchers never drop the icon.
         if (enableDynamic) {
             if (!dynamicAlreadyMatches) {
                 pm.setComponentEnabledSetting(dynamicComp, targetDynamic, PackageManager.DONT_KILL_APP)
             }
             if (!classicAlreadyMatches) {
-                pm.setComponentEnabledSetting(classicComp, targetClassic, PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(classicComp, targetClassic, disableFlags)
             }
         } else {
             if (!classicAlreadyMatches) {
                 pm.setComponentEnabledSetting(classicComp, targetClassic, PackageManager.DONT_KILL_APP)
             }
             if (!dynamicAlreadyMatches) {
-                pm.setComponentEnabledSetting(dynamicComp, targetDynamic, PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(dynamicComp, targetDynamic, disableFlags)
             }
         }
     }

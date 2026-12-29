@@ -58,9 +58,19 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             LaunchedEffect(Unit) {
                 viewModel.events.collect { event ->
                     when (event) {
-                        is KerfusEvent.Toast -> Toast.makeText(this@MainActivity, event.message, Toast.LENGTH_SHORT).show()
+                        is KerfusEvent.ToastRes -> {
+                            val msg = if (event.arg != null) getString(event.resId, event.arg) else getString(event.resId)
+                            val duration = if (event.longDuration) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+                            Toast.makeText(this@MainActivity, msg, duration).show()
+                        }
                         is KerfusEvent.Haptic -> triggerHaptic(event.durationMs)
-                        is KerfusEvent.SyncIcon -> LauncherIconSwitcher.sync(this@MainActivity, event.useDynamic)
+                        is KerfusEvent.SyncIcon -> {
+                            LauncherIconSwitcher.sync(this@MainActivity, event.useDynamic, event.applyWithClose)
+                            if (event.applyWithClose) {
+                                // Fallback close in case a ROM defers process teardown after disabling the alias.
+                                finishAndRemoveTask()
+                            }
+                        }
                     }
                 }
             }
@@ -99,9 +109,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                                 viewModel.selectExpression(expr, holdSec = hold, notify = true)
                             },
                             onUpdateSettings = viewModel::updateSettings,
-                            onToggleDynamicPalette = viewModel::setDynamicPaletteEnabled,
+                            onToggleDynamicIcon = viewModel::setDynamicIconEnabled,
+                            onToggleWallpaperPalette = viewModel::toggleWallpaperPalette,
                             onSelectFixedTheme = viewModel::selectFixedTheme,
-                            onTriggerDizzy = viewModel::triggerDizzy,
                         )
                     }
                 }

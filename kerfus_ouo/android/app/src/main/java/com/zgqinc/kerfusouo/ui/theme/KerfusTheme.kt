@@ -2,6 +2,7 @@ package com.zgqinc.kerfusouo.ui.theme
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -14,10 +15,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import com.zgqinc.kerfusouo.R
 
 data class KerfusFacePalette(
     val id: String,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val bg: Int,
     val fg: Int,
     val blushRgb: Int,
@@ -33,12 +35,12 @@ object KerfusThemeConfig {
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val FIXED_THEMES: List<KerfusFacePalette> = listOf(
-        KerfusFacePalette("classic", "经典白黑", 0xFF000000.toInt(), 0xFFFDFDFD.toInt(), 0xFF82AA),
-        KerfusFacePalette("charcoal", "深灰屏", 0xFF19191B.toInt(), 0xFFF4F4F6.toInt(), 0xFF88B2),
-        KerfusFacePalette("bellabot", "BellaBot 青", 0xFF040A10.toInt(), 0xFF6BE7FF.toInt(), 0xFF70B8),
-        KerfusFacePalette("sakura", "樱花粉", 0xFF0D060A.toInt(), 0xFFFFB6D5.toInt(), 0xFF5896),
-        KerfusFacePalette("mint", "薄荷绿", 0xFF040D0A.toInt(), 0xFF92FFD0.toInt(), 0xFF88AA),
-        KerfusFacePalette("amber", "琥珀暖", 0xFF0E0A04.toInt(), 0xFFFFD478.toInt(), 0xFF7870),
+        KerfusFacePalette("classic", R.string.theme_classic, 0xFF000000.toInt(), 0xFFFDFDFD.toInt(), 0xFF82AA),
+        KerfusFacePalette("charcoal", R.string.theme_charcoal, 0xFF19191B.toInt(), 0xFFF4F4F6.toInt(), 0xFF88B2),
+        KerfusFacePalette("bellabot", R.string.theme_bellabot, 0xFF040A10.toInt(), 0xFF6BE7FF.toInt(), 0xFF70B8),
+        KerfusFacePalette("sakura", R.string.theme_sakura, 0xFF0D060A.toInt(), 0xFFFFB6D5.toInt(), 0xFF5896),
+        KerfusFacePalette("mint", R.string.theme_mint, 0xFF040D0A.toInt(), 0xFF92FFD0.toInt(), 0xFF88AA),
+        KerfusFacePalette("amber", R.string.theme_amber, 0xFF0E0A04.toInt(), 0xFFFFD478.toInt(), 0xFF7870),
     )
 
     fun resolveFixed(themeId: String): KerfusFacePalette =
@@ -49,7 +51,7 @@ object KerfusThemeConfig {
         return if (darkTheme) {
             KerfusFacePalette(
                 id = DYNAMIC_ID,
-                label = "跟随壁纸 (Material You)",
+                labelRes = R.string.theme_dynamic,
                 bg = context.getColor(android.R.color.system_neutral1_900),
                 fg = context.getColor(android.R.color.system_accent1_100),
                 blushRgb = context.getColor(android.R.color.system_accent3_200) and 0xFFFFFF,
@@ -59,7 +61,7 @@ object KerfusThemeConfig {
         } else {
             KerfusFacePalette(
                 id = DYNAMIC_ID,
-                label = "跟随壁纸 (Material You)",
+                labelRes = R.string.theme_dynamic,
                 bg = context.getColor(android.R.color.system_neutral1_50),
                 fg = context.getColor(android.R.color.system_accent1_700),
                 blushRgb = context.getColor(android.R.color.system_accent3_300) and 0xFFFFFF,

@@ -18,7 +18,7 @@ class FacePhysicsEngine {
         fun onExpressionChanged(expr: Expression, notify: Boolean)
         fun onMoodChanged(newMood: Int)
         fun onHaptic(durationMs: Int)
-        fun onToast(message: String)
+        fun onEyePoked()
     }
 
     private val random = Random()
@@ -202,7 +202,7 @@ class FacePhysicsEngine {
             else -> {
                 setExpression(Expression.IDLE, poses, settings, callbacks, notify = false)
                 blinkPhase = 0.01f
-                if (settings.showToast) callbacks.onToast("戳到眼睛啦")
+                if (settings.showToast) callbacks.onEyePoked()
             }
         }
     }

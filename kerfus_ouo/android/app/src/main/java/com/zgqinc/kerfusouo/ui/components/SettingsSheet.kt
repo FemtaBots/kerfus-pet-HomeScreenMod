@@ -19,16 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,9 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.zgqinc.kerfusouo.R
 import com.zgqinc.kerfusouo.ui.Expression
 import com.zgqinc.kerfusouo.ui.KerfusUiState
 import com.zgqinc.kerfusouo.ui.UserSettings
@@ -46,8 +49,8 @@ import com.zgqinc.kerfusouo.ui.theme.KerfusThemeConfig
 import kotlin.math.roundToInt
 
 /**
- * Material 3 settings sheet. Its surface, accent, switches, chips, and slider automatically
- * use dynamic Monet colors ONLY when the Material You palette is enabled.
+ * Material 3 settings sheet. Dynamic Monet colors apply to the sheet and face ONLY when
+ * the Wallpaper palette chip is active; the themed launcher icon switch is independent.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,15 +59,16 @@ fun SettingsSheet(
     onDismiss: () -> Unit,
     onSelectExpr: (Expression) -> Unit,
     onUpdateSettings: ((UserSettings) -> UserSettings) -> Unit,
-    onToggleDynamicPalette: (Boolean) -> Unit,
+    onToggleDynamicIcon: (Boolean) -> Unit,
+    onToggleWallpaperPalette: () -> Unit,
     onSelectFixedTheme: (String) -> Unit,
-    onTriggerDizzy: () -> Unit,
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val settings = state.settings
     val dynamicSupported = KerfusThemeConfig.isDynamicSupported
-    val dynamicEnabled = dynamicSupported && settings.themeId == KerfusThemeConfig.DYNAMIC_ID
+    val dynamicPaletteActive = dynamicSupported && settings.themeId == KerfusThemeConfig.DYNAMIC_ID
+    val dynamicIconEnabled = dynamicSupported && settings.useDynamicIcon
     val isDark = isSystemInDarkTheme()
 
     ModalBottomSheet(
@@ -87,15 +91,18 @@ fun SettingsSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Kerfuś OuO 设置",
+                    text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                TextButton(onClick = onDismiss) {
-                    Text("关闭")
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.cd_close),
+                    )
                 }
             }
 
-            SectionTitle("快捷表情")
+            SectionTitle(stringResource(R.string.section_expressions))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,26 +116,24 @@ fun SettingsSheet(
                             onSelectExpr(expr)
                             onDismiss()
                         },
-                        label = { Text(expr.label) },
+                        label = { Text(stringResource(expr.labelRes)) },
                     )
                 }
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-            SectionTitle("主题与图标")
+            SectionTitle(stringResource(R.string.section_theme_icon))
 
             ToggleRow(
-                title = if (dynamicSupported) "启用 Material You 动态调色盘（同步图标）" else "Material You 动态调色盘（需 Android 12+）",
-                checked = dynamicEnabled,
-                enabled = dynamicSupported,
-                onCheckedChange = onToggleDynamicPalette,
+                title = stringResource(
+                    if (dynamicSupported) R.string.label_dynamic_icon else R.string.label_dynamic_icon_unsupported
+                ),
+                checked = dynamicIconEnabled,
+                enabled = dynamicSupported && !state.isApplyingIcon,
+                onCheckedChange = onToggleDynamicIcon,
             )
             Text(
-                text = if (dynamicEnabled) {
-                    "已启用壁纸取色（Material 3 动态色 + 桌面主题/单色图标）"
-                } else {
-                    "固定配色预设（不使用 MDY 取色与主题图标）"
-                },
+                text = stringResource(R.string.hint_dynamic_icon),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -143,6 +148,7 @@ fun SettingsSheet(
             ) {
                 for (preset in KerfusThemeConfig.FIXED_THEMES) {
                     val active = preset.id == settings.themeId
+                    val presetLabel = stringResource(preset.labelRes)
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -154,14 +160,14 @@ fun SettingsSheet(
                                 shape = CircleShape,
                             )
                             .clickable { onSelectFixedTheme(preset.id) }
-                            .semantics { contentDescription = preset.label },
+                            .semantics { contentDescription = presetLabel },
                     )
                 }
                 if (dynamicSupported) {
                     val mdyPreview = KerfusThemeConfig.resolveDynamic(context, isDark)
                     FilterChip(
-                        selected = dynamicEnabled,
-                        onClick = { onToggleDynamicPalette(true) },
+                        selected = dynamicPaletteActive,
+                        onClick = onToggleWallpaperPalette,
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
@@ -171,38 +177,45 @@ fun SettingsSheet(
                                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                             )
                         },
-                        label = { Text("壁纸") },
+                        label = { Text(stringResource(R.string.chip_wallpaper)) },
                     )
                 }
             }
+            Text(
+                text = stringResource(
+                    if (dynamicPaletteActive) R.string.hint_palette_dynamic else R.string.hint_palette_fixed
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-            SectionTitle("交互开关（0u0 逻辑）")
+            SectionTitle(stringResource(R.string.section_interactions))
 
-            ToggleRow("锁定当前表情", settings.lockEmotions) { v ->
+            ToggleRow(stringResource(R.string.toggle_lock_emotions), settings.lockEmotions) { v ->
                 onUpdateSettings { it.copy(lockEmotions = v) }
             }
-            ToggleRow("固定心情（停止自动变化）", settings.staticMood) { v ->
+            ToggleRow(stringResource(R.string.toggle_static_mood), settings.staticMood) { v ->
                 onUpdateSettings { it.copy(staticMood = v) }
             }
-            ToggleRow("禁用嘴部拉伸", settings.disableMouthStretch) { v ->
+            ToggleRow(stringResource(R.string.toggle_disable_mouth_stretch), settings.disableMouthStretch) { v ->
                 onUpdateSettings { it.copy(disableMouthStretch = v) }
             }
-            ToggleRow("禁用倾斜眨眼（重力）", settings.disableTiltWink) { v ->
+            ToggleRow(stringResource(R.string.toggle_disable_tilt_wink), settings.disableTiltWink) { v ->
                 onUpdateSettings { it.copy(disableTiltWink = v) }
             }
-            ToggleRow("允许挂机睡觉（关闭常亮）", settings.allowSleep) { v ->
+            ToggleRow(stringResource(R.string.toggle_allow_sleep), settings.allowSleep) { v ->
                 onUpdateSettings { it.copy(allowSleep = v) }
             }
-            ToggleRow("隐藏右上角按钮（双击空白打开）", settings.hideCornerBtn) { v ->
+            ToggleRow(stringResource(R.string.toggle_hide_corner_btn), settings.hideCornerBtn) { v ->
                 onUpdateSettings { it.copy(hideCornerBtn = v) }
             }
-            ToggleRow("显示操作提示（Toast）", settings.showToast) { v ->
+            ToggleRow(stringResource(R.string.toggle_show_toast), settings.showToast) { v ->
                 onUpdateSettings { it.copy(showToast = v) }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
-            SectionTitle("心情值：${settings.mood} / 20")
+            SectionTitle(stringResource(R.string.label_mood_value, settings.mood))
             Slider(
                 value = settings.mood.toFloat(),
                 onValueChange = { value ->
@@ -213,34 +226,19 @@ fun SettingsSheet(
                 steps = 19,
             )
 
-            Row(
+            Text(
+                text = "github.com/ZGQ-inc/kerfus-pet · MIT / CC BY-NC-SA 4.0",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "github.com/ZGQ-inc/kerfus-pet · MIT / CC BY-NC-SA 4.0",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ZGQ-inc/kerfus-pet"))
-                            )
-                        },
-                )
-                Button(
-                    onClick = {
-                        onTriggerDizzy()
-                        onDismiss()
-                    },
-                ) {
-                    Text("摇晃眩晕")
-                }
-            }
+                    .clickable {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ZGQ-inc/kerfus-pet"))
+                        )
+                    }
+                    .padding(top = 8.dp),
+            )
         }
     }
 }

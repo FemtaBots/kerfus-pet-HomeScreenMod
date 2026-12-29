@@ -55,7 +55,7 @@ kerfus-pet/
 - **设置项**：锁定表情、固定心情、禁用嘴部拉伸、禁用倾斜眨眼、允许挂机睡觉、自动淡出角标、操作提示 Toast 开关（默认关闭）、心情滑条（`0–20`）与 6 套配色预设。
 
 ### 3. Kerfuś OuO Android 原生版（Kotlin + Jetpack Compose）
-采用主流原生架构重构：**Kotlin + Jetpack Compose + Material 3 + MVVM / `StateFlow` / `SharedFlow` + Jetpack DataStore Preferences + Gradle Kotlin DSL（Version Catalog）**，`compileSdk 37` / `minSdk 24` / `targetSdk 36`，`sensorLandscape` 沉浸式全屏。支持 `withFrameNanos` 驱动的 Compose `Canvas` 矢量渲染、加速度计摇晃眩晕、重力倾斜眨眼、震动反馈、`FLAG_KEEP_SCREEN_ON`、桌面长按快捷表情（`shortcuts.xml`），以及**仅在启用调色盘时激活的 Material You (MDY) 壁纸取色（`dynamicDarkColorScheme` / `dynamicLightColorScheme`）与主题/单色自适应图标**（Android 12+ / 13+，通过 `<activity-alias>` 在固定经典图标与动态图标间无缝切换）。
+采用主流原生架构重构：**Kotlin + Jetpack Compose + Material 3 + MVVM / `StateFlow` / `SharedFlow` + Jetpack DataStore Preferences + Gradle Kotlin DSL（Version Catalog）**，`compileSdk 37` / `minSdk 24` / `targetSdk 36`，`sensorLandscape` 沉浸式全屏。支持 `withFrameNanos` 驱动的 Compose `Canvas` 矢量渲染、加速度计摇晃眩晕、重力倾斜眨眼、震动反馈、`FLAG_KEEP_SCREEN_ON`、桌面长按快捷表情（`shortcuts.xml`）、**随系统语言自动切换中/英文（默认 English + `values-zh` 简体中文）**，以及**相互独立的 Material You (MDY) 壁纸取色与主题/单色自适应图标开关**（点击“壁纸”仅变更表情与菜单配色；开启主题图标开关时弹窗提示应用将自动关闭以切换 `<activity-alias>`）。
 
 在已安装 Android SDK（`platforms/android-37.0` + `build-tools 36.1.0`）、JDK 17/21 与 Gradle（自动查找 `gradlew.bat`、`PATH` 或本机缓存的 Gradle 9.8.0）的 Windows 环境下可一键构建 R8 收缩并签名的 Release APK：
 
@@ -63,7 +63,7 @@ kerfus-pet/
 powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
 ```
 
-> 产物 APK（`local/releases/KerfusOuO-2.0.0.apk`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
+> 产物 APK（`local/releases/KerfusOuO-2.1.0.apk`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
 
 ## 开源与授权声明（双重许可）
 

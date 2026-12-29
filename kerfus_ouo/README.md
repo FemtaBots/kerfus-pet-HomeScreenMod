@@ -50,12 +50,14 @@ kerfus_ouo/
 - **实时参数化待机（`idle`）**：基于 `01_idle` 圆角矩形环几何，实时眼神跟随、随机眨眼+弹性回弹、摸头半垂眼+心情提升、戳眼逐级生气（`angry_1` → `angry_2` 脉冲 💢）、点鼻随机开心、嘴部弹性拉伸、脸颊拖拽+腮红、倾斜眨眼、空闲漂移与自动睡觉。
 - **精确矢量关键帧（`happy_1` / `happy_2` / `happy_3` / `angry_1` / `angry_2` / `sleep`）**：直接从 `vector_pack/svg/` 提取的亚像素 C1 三次贝塞尔动作段（`kerfus_poses.json` / `kerfus-data.js`，双端共用）。
 - **实时眩晕（`dizzy`）**：纯参数化阿基米德螺旋逆时针旋转（相位差 `180°`）+ `1 Hz` 外传正弦波胡须，响应摇晃传感器、`S` 键或桌面快速左右拖拽。
-- **Android 架构（Jetpack Compose 重构，v2.0.0）**：
-  - **UI 与状态**：`ComponentActivity` + `enableEdgeToEdge()` + Material 3（`ModalBottomSheet`、`FilterChip`、`Switch`、`Slider`），遵循单向数据流 MVVM（`KerfusViewModel` + `StateFlow<KerfusUiState>` + `SharedFlow<KerfusEvent>` + `collectAsStateWithLifecycle()`）。
+- **Android 架构（Jetpack Compose，v2.1.0）**：
+  - **UI 与状态**：`ComponentActivity` + `enableEdgeToEdge()` + Material 3（`ModalBottomSheet`、关闭 `IconButton`、`FilterChip`、`Switch`、`Slider`），遵循单向数据流 MVVM（`KerfusViewModel` + `StateFlow<KerfusUiState>` + `SharedFlow<KerfusEvent>` + `collectAsStateWithLifecycle()`），随系统语言自动切换 English（默认）与简体中文（`values-zh`）。
   - **渲染与手势**：纯 Compose `Canvas` + `withFrameNanos`（`drawTick` 仅触发绘制阶段刷新，不重组整棵树）+ `pointerInput` / `awaitEachGesture`，配合离屏双缓冲 `Bitmap` 完成 `0.22s` `smoothstep` 无闪烁表情过渡。
   - **数据与系统集成**：`Jetpack DataStore Preferences` 异步持久化、`Dispatchers.IO` 异步解析 `kerfus_poses.json`、`sensorLandscape` 沉浸式全屏、`FLAG_KEEP_SCREEN_ON`、震动反馈、长按桌面图标快捷表情（`shortcuts.xml`），并配备默认关闭的 **Toast 操作提示开关**。
   - **构建栈**：Gradle `9.8.0` + AGP `9.5.3`（内置 Kotlin `2.2.10`）+ Compose BOM `2026.09.00`（Compose `1.12.1` / Material 3 `1.4.0`），开启 R8 代码混淆与资源收缩。
-- **可选 Material You (MDY) 动态调色盘与主题图标（Android 12+）**：默认使用固定经典黑白配色与不带 `<monochrome>` 层的经典图标（不会随壁纸/系统主题图标变色）；仅在设置中显式启用 **“启用 Material You 动态调色盘（同步图标）”**（或选择“壁纸”预设）后，`KerfusTheme` 才会启用官方 M3 `dynamicDarkColorScheme` / `dynamicLightColorScheme` 并通过 `<activity-alias>` 切换至含 `system_neutral1`/`system_accent1` 与 Android 13+ `<monochrome>` 层的 `ic_launcher_dynamic`；关闭后自动恢复上一套固定配色与经典图标。
+- **独立的 Material You (MDY) 配色与主题图标（Android 12+）**：默认使用固定经典黑白配色与不带 `<monochrome>` 层的经典图标。二者在设置中**完全独立**：
+  - **表情与菜单配色**：点击 **“壁纸 / Wallpaper”** 标签即可在固定预设与官方 M3 `dynamicDarkColorScheme` / `dynamicLightColorScheme` 之间切换（不影响桌面图标）。
+  - **主题/单色图标**：独立开关 **“Material You 主题图标”** 控制 `<activity-alias>` 切换 `ic_launcher_classic` 与 `ic_launcher_dynamic`（含 `system_neutral1`/`system_accent1` 与 Android 13+ `<monochrome>` 层）。切换时先落盘 DataStore 并弹出 Toast 提示，随后自动关闭应用以立即生效。
 - **Web 快捷键**：`1`–`8` 切换表情、`Space` 暂停/继续、`H` 显隐表情栏、`M` 打开设置、`S` 触发摇晃眩晕、`F` 全屏。
 
 ## 重新构建 Android APK
@@ -66,7 +68,7 @@ kerfus_ouo/
 powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1
 ```
 
-构建产物默认输出至仓库根部的 `local/releases/KerfusOuO-2.0.0.apk`（已在 `.gitignore` 中忽略）。
+构建产物默认输出至仓库根部的 `local/releases/KerfusOuO-2.1.0.apk`（已在 `.gitignore` 中忽略）。
 
 ## 署名与许可
 
