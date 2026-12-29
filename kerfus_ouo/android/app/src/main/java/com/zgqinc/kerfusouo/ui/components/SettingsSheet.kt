@@ -21,6 +21,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,11 +44,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,11 +69,12 @@ import com.zgqinc.kerfusouo.ui.Expression
 import com.zgqinc.kerfusouo.ui.KerfusUiState
 import com.zgqinc.kerfusouo.ui.UserSettings
 import com.zgqinc.kerfusouo.ui.theme.KerfusThemeConfig
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Material 3 settings sheet. Dynamic Monet colors apply to the sheet and face ONLY when
- * the Wallpaper palette chip is active; the themed launcher icon switch is independent.
+ * Material 3 settings sheet. Always routes programmatic dismissals through [sheetState.hide]
+ * so the sheet animates smoothly down instead of vanishing instantly.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,12 +89,35 @@ fun SettingsSheet(
     onSelectFixedTheme: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var isClosing by remember { mutableStateOf(false) }
+
     val settings = state.settings
     val dynamicSupported = KerfusThemeConfig.isDynamicSupported
     val dynamicPaletteActive = dynamicSupported && settings.themeId == KerfusThemeConfig.DYNAMIC_ID
     val dynamicIconEnabled = dynamicSupported && settings.useDynamicIcon
     val isDark = isSystemInDarkTheme()
+
+    // Keep local slider position continuous so dragging never snaps rigidly between ticks.
+    var moodSlider by remember(settings.mood) { mutableFloatStateOf(settings.mood.toFloat()) }
+
+    val dismissWithAnimation: () -> Unit = {
+        if (!isClosing) {
+            isClosing = true
+            scope.launch {
+                try {
+                    sheetState.hide()
+                } finally {
+                    if (!sheetState.isVisible) {
+                        onDismiss()
+                    } else {
+                        isClosing = false
+                    }
+                }
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -112,7 +142,7 @@ fun SettingsSheet(
                     text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = dismissWithAnimation) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.cd_close),
@@ -131,8 +161,11 @@ fun SettingsSheet(
                     FilterChip(
                         selected = expr == state.currentExpr,
                         onClick = {
-                            onSelectExpr(expr)
-                            onDismiss()
+                            if (!isClosing) {
+                                // Switch expression immediately so the face reacts while the sheet slides down.
+                                onSelectExpr(expr)
+                                dismissWithAnimation()
+                            }
                         },
                         label = { Text(stringResource(expr.labelRes)) },
                     )
@@ -167,9 +200,15 @@ fun SettingsSheet(
                 for (preset in KerfusThemeConfig.FIXED_THEMES) {
                     val active = preset.id == settings.themeId
                     val presetLabel = stringResource(preset.labelRes)
-                    // Snappy spring scale + border transition for instant tap confirmation.
+                    val swatchInteraction = remember { MutableInteractionSource() }
+                    val swatchPressed by swatchInteraction.collectIsPressedAsState()
+                    // Immediate press dip + snappy spring pop for tactile confirmation.
                     val scale by animateFloatAsState(
-                        targetValue = if (active) 1.08f else 1.0f,
+                        targetValue = when {
+                            swatchPressed -> 0.90f
+                            active -> 1.08f
+                            else -> 1.0f
+                        },
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessHigh,
@@ -196,7 +235,10 @@ fun SettingsSheet(
                             .clip(CircleShape)
                             .background(Color(preset.fg))
                             .border(width = borderWidth, color = borderColor, shape = CircleShape)
-                            .clickable { onSelectFixedTheme(preset.id) }
+                            .clickable(
+                                interactionSource = swatchInteraction,
+                                indication = null,
+                            ) { onSelectFixedTheme(preset.id) }
                             .semantics { contentDescription = presetLabel },
                     )
                 }
@@ -300,15 +342,18 @@ fun SettingsSheet(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
-            SectionTitle(stringResource(R.string.label_mood_value, settings.mood))
+            SectionTitle(stringResource(R.string.label_mood_value, moodSlider.roundToInt().coerceIn(0, 20)))
             Slider(
-                value = settings.mood.toFloat(),
+                value = moodSlider,
                 onValueChange = { value ->
-                    val rounded = value.roundToInt().coerceIn(0, 20)
+                    moodSlider = value.coerceIn(0f, 20f)
+                },
+                onValueChangeFinished = {
+                    val rounded = moodSlider.roundToInt().coerceIn(0, 20)
+                    moodSlider = rounded.toFloat()
                     onUpdateSettings { it.copy(mood = rounded) }
                 },
                 valueRange = 0f..20f,
-                steps = 19,
             )
 
             Text(
@@ -361,7 +406,7 @@ private fun ToggleRow(
                 .weight(1f)
                 .padding(end = 12.dp),
         )
-        Switch(
+        KerfusSwitch(
             checked = checked,
             enabled = enabled,
             onCheckedChange = onCheckedChange,

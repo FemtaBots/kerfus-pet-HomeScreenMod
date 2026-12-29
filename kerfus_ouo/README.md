@@ -50,9 +50,9 @@ kerfus_ouo/
 - **实时参数化待机（`idle`）**：基于 `01_idle` 圆角矩形环几何，实时眼神跟随、随机眨眼+弹性回弹、摸头半垂眼+心情提升、戳眼逐级生气（`angry_1` → `angry_2` 脉冲 💢）、点鼻随机开心、嘴部弹性拉伸、脸颊拖拽+腮红、倾斜眨眼、空闲漂移与自动睡觉。
 - **精确矢量关键帧（`happy_1` / `happy_2` / `happy_3` / `angry_1` / `angry_2` / `sleep`）**：直接从 `vector_pack/svg/` 提取的亚像素 C1 三次贝塞尔动作段（`kerfus_poses.json` / `kerfus-data.js`，双端共用）。
 - **实时眩晕（`dizzy`）**：纯参数化阿基米德螺旋逆时针旋转（相位差 `180°`）+ `1 Hz` 外传正弦波胡须，响应摇晃传感器、`S` 键或桌面快速左右拖拽。
-- **Android 架构（Jetpack Compose，v2.2.0）**：
-  - **UI 与状态**：`ComponentActivity` + `enableEdgeToEdge()` + Material 3（`ModalBottomSheet`、关闭 `IconButton`、`FilterChip`、`Switch`、`Slider`），遵循单向数据流 MVVM（`KerfusViewModel` + `StateFlow<KerfusUiState>` + `SharedFlow<KerfusEvent>` + `collectAsStateWithLifecycle()`），随系统语言自动切换 English（默认）与简体中文（`values-zh`）。
-  - **分级过渡动画**：直接触控（摸头、嘴部拉伸、捏脸、视线跟随）保持 1:1 零延迟；戳眼/点鼻/唤醒/摇晃眩晕/快捷切表情及色块选中态使用快速响应曲线（`0.12s` 三次缓出 / 高刚度弹簧）；抚摸开心、自动回待机、入睡及主题配色/OLED/面板展开使用柔和过渡（`0.20s–0.36s` `smoothstep` / `FastOutSlowInEasing`），同时使用离屏双缓冲 `Bitmap` 避免闪屏。
+- **Android 架构（Jetpack Compose，v2.3.0）**：
+  - **UI 与状态**：`ComponentActivity` + `enableEdgeToEdge()` + Material 3（`ModalBottomSheet`、关闭 `IconButton`、`FilterChip`、可拖拽 `KerfusSwitch`、连续顺滑 `Slider`），遵循单向数据流 MVVM（`KerfusViewModel` + `StateFlow<KerfusUiState>` + `SharedFlow<KerfusEvent>` + `collectAsStateWithLifecycle()`），随系统语言自动切换 English（默认）与简体中文（`values-zh`）。
+  - **交互与过渡动画**：直接触控（摸头、嘴部拉伸、捏脸、视线跟随、开关滑动、心情滑条拖动）保持 1:1 零延迟；关闭菜单与切换快捷表情统一走 `sheetState.hide()` 下滑退出（且切表情先即时触发表情反应再下滑收起）；自定义 `KerfusSwitch` 支持点击与横向拖拽（`Animatable` 连续落位 + 跨中点触感）；戳眼/点鼻/唤醒/摇晃眩晕及色块按下/选中态使用快速响应曲线（`0.12s` 三次缓出 / 高刚度弹簧）；主题配色/OLED/开关展开/自动回待机与入睡使用柔和过渡（`0.19s–0.36s`）。
   - **数据与系统集成**：`Jetpack DataStore Preferences` 异步持久化、`Dispatchers.IO` 异步解析 `kerfus_poses.json`、`sensorLandscape` 沉浸式全屏、`FLAG_KEEP_SCREEN_ON`、震动反馈、长按桌面图标快捷表情（`shortcuts.xml`），并配备默认关闭的 **Toast 操作提示开关**。
   - **构建栈**：Gradle `9.8.0` + AGP `9.5.3`（内置 Kotlin `2.2.10`）+ Compose BOM `2026.09.00`（Compose `1.12.1` / Material 3 `1.4.0`），开启 R8 代码混淆与资源收缩。
 - **独立的 Material You (MDY) 配色、OLED 纯黑与主题图标（Android 12+）**：默认使用固定经典黑白配色与不带 `<monochrome>` 层的经典图标。二者在设置中**完全独立**：
@@ -68,7 +68,7 @@ kerfus_ouo/
 powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1
 ```
 
-构建产物默认输出至仓库根部的 `local/releases/KerfusOuO-2.2.0.apk`（已在 `.gitignore` 中忽略）。
+构建产物默认输出至仓库根部的 `local/releases/KerfusOuO-2.3.0.apk`（已在 `.gitignore` 中忽略）。
 
 ## 署名与许可
 

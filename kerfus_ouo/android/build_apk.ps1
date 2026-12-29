@@ -41,9 +41,9 @@ if (-not (Test-Path $BuiltApk)) { throw "Built APK not found at $BuiltApk" }
 $LocalReleases = Join-Path $RepoRoot "local\releases"
 if (Test-Path (Join-Path $RepoRoot ".git")) {
     New-Item -ItemType Directory -Force $LocalReleases | Out-Null
-    $FinalApk = Join-Path $LocalReleases "KerfusOuO-2.2.0.apk"
+    $FinalApk = Join-Path $LocalReleases "KerfusOuO-2.3.0.apk"
 } else {
-    $FinalApk = Join-Path $OutRoot "KerfusOuO-2.2.0.apk"
+    $FinalApk = Join-Path $OutRoot "KerfusOuO-2.3.0.apk"
 }
 Copy-Item -LiteralPath $BuiltApk -Destination $FinalApk -Force
 

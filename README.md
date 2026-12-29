@@ -63,7 +63,7 @@ kerfus-pet/
 powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
 ```
 
-> 产物 APK（`local/releases/KerfusOuO-2.2.0.apk`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
+> 产物 APK（`local/releases/KerfusOuO-2.3.0.apk`）、签名密钥与本地参考素材默认被 `.gitignore` 忽略，不提交至代码仓库。关于交互状态机设计详见 [`kerfus_ouo/README.md`](./kerfus_ouo/README.md)。
 
 ## 开源与授权声明（双重许可）
 
