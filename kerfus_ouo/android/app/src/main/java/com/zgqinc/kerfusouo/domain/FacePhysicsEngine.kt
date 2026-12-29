@@ -14,6 +14,17 @@ import kotlin.math.min
  * Kept free of Android View/Compose dependencies so per-frame updates avoid UI recomposition.
  */
 class FacePhysicsEngine {
+    /**
+     * Separates snappy touch/reaction transitions from calm ambient transitions so
+     * direct interactions never feel sluggish while drift/sleep stays soft.
+     */
+    enum class TransitionStyle(val durationSec: Float, val snappyEaseOut: Boolean) {
+        SNAPPY(0.12f, true),
+        EXPRESSIVE(0.20f, false),
+        CALM(0.28f, false),
+        SLEEP(0.36f, false),
+    }
+
     interface Callbacks {
         fun onExpressionChanged(expr: Expression, notify: Boolean)
         fun onMoodChanged(newMood: Int)
@@ -32,6 +43,9 @@ class FacePhysicsEngine {
     var prevClipTime: Float = 0f
         private set
     var fadeProgress: Float = 1f
+        private set
+    private var transitionDurationSec: Float = TransitionStyle.CALM.durationSec
+    var transitionEaseOut: Boolean = false
         private set
     private var exprTimer: Float = 0f
 
@@ -104,6 +118,7 @@ class FacePhysicsEngine {
         holdSec: Float = 0f,
         notify: Boolean = false,
         paused: Boolean = false,
+        style: TransitionStyle = TransitionStyle.CALM,
     ) {
         val changed = next != expr
         if (changed) {
@@ -113,6 +128,8 @@ class FacePhysicsEngine {
                 prevExpr = expr
                 prevClipTime = clipTime
                 fadeProgress = 0f
+                transitionDurationSec = style.durationSec
+                transitionEaseOut = style.snappyEaseOut
             } else {
                 prevExpr = null
                 fadeProgress = 1f
@@ -150,7 +167,7 @@ class FacePhysicsEngine {
     fun wakeFromSleep(poses: KerfusPoseBundle?, settings: UserSettings, callbacks: Callbacks) {
         idleSeconds = 0f
         if (expr == Expression.SLEEP) {
-            setExpression(Expression.IDLE, poses, settings, callbacks, notify = false)
+            setExpression(Expression.IDLE, poses, settings, callbacks, notify = false, style = TransitionStyle.SNAPPY)
             eyeScaleY = 0.72f
         }
     }
@@ -162,7 +179,7 @@ class FacePhysicsEngine {
             patDistAcc = 0f
             callbacks.onHaptic(22)
             val pick = if (random.nextFloat() < 0.55f) Expression.HAPPY_1 else Expression.HAPPY_3
-            setExpression(pick, poses, settings, callbacks, holdSec = 2.8f, notify = true)
+            setExpression(pick, poses, settings, callbacks, holdSec = 2.8f, notify = true, style = TransitionStyle.EXPRESSIVE)
         }
     }
 
@@ -179,7 +196,7 @@ class FacePhysicsEngine {
         if (dragSpeedAcc > 950f) {
             dragSpeedAcc = 0f
             callbacks.onHaptic(45)
-            setExpression(Expression.DIZZY, poses, settings, callbacks, holdSec = 4.2f, notify = true)
+            setExpression(Expression.DIZZY, poses, settings, callbacks, holdSec = 4.2f, notify = true, style = TransitionStyle.SNAPPY)
             return true
         }
         return false
@@ -197,10 +214,10 @@ class FacePhysicsEngine {
         val nextMood = if (!settings.staticMood) (settings.mood + 2).coerceIn(0, 20) else settings.mood
         if (nextMood != settings.mood) callbacks.onMoodChanged(nextMood)
         when {
-            nextMood >= 18 -> setExpression(Expression.ANGRY_2, poses, settings, callbacks, holdSec = 4.0f, notify = true)
-            nextMood >= 11 -> setExpression(Expression.ANGRY_1, poses, settings, callbacks, holdSec = 3.4f, notify = true)
+            nextMood >= 18 -> setExpression(Expression.ANGRY_2, poses, settings, callbacks, holdSec = 4.0f, notify = true, style = TransitionStyle.SNAPPY)
+            nextMood >= 11 -> setExpression(Expression.ANGRY_1, poses, settings, callbacks, holdSec = 3.4f, notify = true, style = TransitionStyle.SNAPPY)
             else -> {
-                setExpression(Expression.IDLE, poses, settings, callbacks, notify = false)
+                setExpression(Expression.IDLE, poses, settings, callbacks, notify = false, style = TransitionStyle.SNAPPY)
                 blinkPhase = 0.01f
                 if (settings.showToast) callbacks.onEyePoked()
             }
@@ -212,10 +229,10 @@ class FacePhysicsEngine {
         blushAlpha = max(blushAlpha, 0.75f)
         callbacks.onHaptic(20)
         if (settings.mood >= 15) {
-            setExpression(Expression.ANGRY_1, poses, settings, callbacks, holdSec = 3.2f, notify = true)
+            setExpression(Expression.ANGRY_1, poses, settings, callbacks, holdSec = 3.2f, notify = true, style = TransitionStyle.SNAPPY)
         } else {
             val picks = arrayOf(Expression.HAPPY_1, Expression.HAPPY_2, Expression.HAPPY_3)
-            setExpression(picks[random.nextInt(picks.size)], poses, settings, callbacks, holdSec = 3.0f, notify = true)
+            setExpression(picks[random.nextInt(picks.size)], poses, settings, callbacks, holdSec = 3.0f, notify = true, style = TransitionStyle.SNAPPY)
             if (!settings.staticMood && settings.mood > 0) callbacks.onMoodChanged(settings.mood - 1)
         }
     }
@@ -237,7 +254,7 @@ class FacePhysicsEngine {
             if (delta > 0.12f) {
                 idleSeconds = 0f
                 if (expr == Expression.SLEEP) {
-                    setExpression(Expression.IDLE, poses, settings, callbacks, notify = false)
+                    setExpression(Expression.IDLE, poses, settings, callbacks, notify = false, style = TransitionStyle.SNAPPY)
                 }
             }
             if (delta > 1.50f) {
@@ -248,7 +265,7 @@ class FacePhysicsEngine {
             if (shakeEnergy > 15) {
                 shakeEnergy = 0
                 callbacks.onHaptic(45)
-                setExpression(Expression.DIZZY, poses, settings, callbacks, holdSec = 4.2f, notify = true)
+                setExpression(Expression.DIZZY, poses, settings, callbacks, holdSec = 4.2f, notify = true, style = TransitionStyle.SNAPPY)
             }
         }
         lastAx = axG
@@ -278,10 +295,10 @@ class FacePhysicsEngine {
     ) {
         if (cornerWakeTimer > 0f) {
             cornerWakeTimer -= dt
-            cornerBtnAlpha += (0.85f - cornerBtnAlpha) * min(1f, dt * 10f)
+            cornerBtnAlpha += (0.85f - cornerBtnAlpha) * min(1f, dt * 14f)
         } else {
             val target = if (settings.hideCornerBtn) 0f else 0.28f
-            cornerBtnAlpha += (target - cornerBtnAlpha) * min(1f, dt * 5f)
+            cornerBtnAlpha += (target - cornerBtnAlpha) * min(1f, dt * 3.6f)
         }
 
         if (paused) return
@@ -289,7 +306,7 @@ class FacePhysicsEngine {
         clipTime += dt
         if (prevExpr != null) {
             prevClipTime += dt
-            fadeProgress = min(1f, fadeProgress + dt / TRANSITION_SEC)
+            fadeProgress = min(1f, fadeProgress + dt / max(0.01f, transitionDurationSec))
             if (fadeProgress >= 1f) prevExpr = null
         }
         if (expr == Expression.DIZZY || prevExpr == Expression.DIZZY) dizzyTime += dt
@@ -389,7 +406,7 @@ class FacePhysicsEngine {
         if (expr != Expression.IDLE && expr != Expression.SLEEP && exprTimer > 0f && !settings.lockEmotions) {
             exprTimer -= dt
             if (exprTimer <= 0f) {
-                setExpression(Expression.IDLE, poses, settings, callbacks, notify = false)
+                setExpression(Expression.IDLE, poses, settings, callbacks, notify = false, style = TransitionStyle.CALM)
             }
         }
 
@@ -403,14 +420,12 @@ class FacePhysicsEngine {
                 }
             }
             if (settings.allowSleep && !settings.lockEmotions && idleSeconds > 22f) {
-                setExpression(Expression.SLEEP, poses, settings, callbacks, notify = false)
+                setExpression(Expression.SLEEP, poses, settings, callbacks, notify = false, style = TransitionStyle.SLEEP)
             }
         }
     }
 
     companion object {
-        const val TRANSITION_SEC = 0.22f
-
         val LOCK_HOLD_RANGES: Map<String, IntRange> = mapOf(
             Expression.HAPPY_1.id to 18..22,
             Expression.HAPPY_2.id to 24..38,

@@ -33,7 +33,10 @@
     <string name="label_dynamic_icon_unsupported">Material You themed icon (Android 12+)</string>
     <string name="hint_dynamic_icon">Independent from face color. Applies after the app closes automatically.</string>
     <string name="chip_wallpaper">Wallpaper</string>
+    <string name="label_dynamic_oled">OLED pure black background</string>
+    <string name="hint_dynamic_oled">Uses pure #000000 with light wallpaper accent colors.</string>
     <string name="hint_palette_dynamic">Face &amp; menu follow system wallpaper colors (independent of icon)</string>
+    <string name="hint_palette_dynamic_oled">Face &amp; menu use OLED black with wallpaper accents (independent of icon)</string>
     <string name="hint_palette_fixed">Fixed preset palette (tap Wallpaper to follow system colors)</string>
 
     <string name="section_interactions">Interactions (0u0 Logic)</string>

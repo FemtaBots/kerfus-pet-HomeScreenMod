@@ -33,7 +33,10 @@
     <string name="label_dynamic_icon_unsupported">Material You 主题图标（需 Android 12+）</string>
     <string name="hint_dynamic_icon">与表情配色独立，切换后应用会自动关闭以生效。</string>
     <string name="chip_wallpaper">壁纸</string>
+    <string name="label_dynamic_oled">OLED 纯黑背景</string>
+    <string name="hint_dynamic_oled">背景设为纯黑 #000000，搭配浅色壁纸强调色。</string>
     <string name="hint_palette_dynamic">表情与菜单已跟随系统壁纸取色（与图标独立）</string>
+    <string name="hint_palette_dynamic_oled">表情与菜单已使用 OLED 纯黑 + 壁纸强调色（与图标独立）</string>
     <string name="hint_palette_fixed">固定配色预设（点击“壁纸”即可跟随系统主题色）</string>
 
     <string name="section_interactions">交互开关（0u0 逻辑）</string>

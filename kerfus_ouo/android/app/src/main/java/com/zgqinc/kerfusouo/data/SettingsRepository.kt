@@ -40,6 +40,7 @@ class SettingsRepository(private val appContext: Context) {
             themeId = resolvedTheme,
             lastFixedThemeId = prefs[Keys.LAST_FIXED_THEME_ID] ?: KerfusThemeConfig.CLASSIC_ID,
             useDynamicIcon = rawDynamicIcon && KerfusThemeConfig.isDynamicSupported,
+            oledDynamicBg = prefs[Keys.OLED_DYNAMIC_BG] ?: false,
         )
     }
 
@@ -56,6 +57,7 @@ class SettingsRepository(private val appContext: Context) {
             prefs[Keys.THEME_ID] = settings.themeId
             prefs[Keys.LAST_FIXED_THEME_ID] = settings.lastFixedThemeId
             prefs[Keys.USE_DYNAMIC_ICON] = settings.useDynamicIcon
+            prefs[Keys.OLED_DYNAMIC_BG] = settings.oledDynamicBg
         }
     }
 
@@ -71,5 +73,6 @@ class SettingsRepository(private val appContext: Context) {
         val THEME_ID = stringPreferencesKey("theme_id")
         val LAST_FIXED_THEME_ID = stringPreferencesKey("last_fixed_theme_id")
         val USE_DYNAMIC_ICON = booleanPreferencesKey("use_dynamic_icon")
+        val OLED_DYNAMIC_BG = booleanPreferencesKey("oled_dynamic_bg")
     }
 }

@@ -210,7 +210,13 @@ fun KerfusFaceCanvas(
                                     engine.mouthPullX = (dpx * 0.65f).coerceIn(-120f, 120f)
                                     engine.mouthPullY = (dpy * 0.72f).coerceIn(-25f, 145f)
                                     if (engine.expr != Expression.IDLE) {
-                                        engine.setExpression(Expression.IDLE, latestPoses, latestSettings, latestCallbacks)
+                                        engine.setExpression(
+                                            Expression.IDLE,
+                                            latestPoses,
+                                            latestSettings,
+                                            latestCallbacks,
+                                            style = FacePhysicsEngine.TransitionStyle.SNAPPY,
+                                        )
                                     }
                                 }
                                 "cheekL", "cheekR" -> {
@@ -220,7 +226,13 @@ fun KerfusFaceCanvas(
                                     engine.cheekPullY = (dpy * 0.5f).coerceIn(-55f, 55f)
                                     engine.addBlush(0.04f)
                                     if (engine.expr != Expression.IDLE) {
-                                        engine.setExpression(Expression.IDLE, latestPoses, latestSettings, latestCallbacks)
+                                        engine.setExpression(
+                                            Expression.IDLE,
+                                            latestPoses,
+                                            latestSettings,
+                                            latestCallbacks,
+                                            style = FacePhysicsEngine.TransitionStyle.SNAPPY,
+                                        )
                                     }
                                 }
                                 "bg", "eyeL", "eyeR" -> {
@@ -313,7 +325,13 @@ private class KerfusCanvasRenderer {
         val tc = transCanvas
         if (prev != null && engine.fadeProgress < 1f && tb != null && tc != null) {
             val t = engine.fadeProgress
-            val eased = t * t * (3f - 2f * t)
+            // Snappy touch reactions use fast-start ease-out cubic; calm drift/sleep uses smoothstep.
+            val eased = if (engine.transitionEaseOut) {
+                val inv = 1f - t
+                1f - inv * inv * inv
+            } else {
+                t * t * (3f - 2f * t)
+            }
             drawExprTo(canvas, prev, engine.prevClipTime, scale, offX, offY, engine, poses, settings, palette)
             drawExprTo(tc, engine.expr, engine.clipTime, scale, offX, offY, engine, poses, settings, palette)
             blitPaint.alpha = (eased * 255f).roundToInt()

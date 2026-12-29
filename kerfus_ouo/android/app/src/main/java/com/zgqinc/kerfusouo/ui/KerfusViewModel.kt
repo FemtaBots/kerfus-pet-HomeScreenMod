@@ -119,9 +119,22 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { it.copy(themeId = themeId, lastFixedThemeId = themeId) }
     }
 
+    fun setOledDynamicBg(enabled: Boolean) {
+        updateSettings { it.copy(oledDynamicBg = enabled) }
+    }
+
     fun selectExpression(expr: Expression, holdSec: Float = 0f, notify: Boolean = true) {
         val state = _uiState.value
-        engine.setExpression(expr, state.poses, state.settings, engineCallbacks, holdSec, notify, state.isPaused)
+        engine.setExpression(
+            expr,
+            state.poses,
+            state.settings,
+            engineCallbacks,
+            holdSec,
+            notify,
+            state.isPaused,
+            FacePhysicsEngine.TransitionStyle.SNAPPY,
+        )
     }
 
     fun setSettingsOpen(open: Boolean) {

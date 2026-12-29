@@ -83,9 +83,12 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 }
             }
 
-            KerfusTheme(themeId = uiState.settings.themeId) {
+            KerfusTheme(
+                themeId = uiState.settings.themeId,
+                oledDynamicBg = uiState.settings.oledDynamicBg,
+            ) {
                 val palette = LocalKerfusFacePalette.current
-                LaunchedEffect(palette.bg, palette.isLight) {
+                LaunchedEffect(palette.isLight) {
                     val insetsCtrl = WindowCompat.getInsetsController(window, hostView)
                     insetsCtrl.isAppearanceLightStatusBars = palette.isLight
                     insetsCtrl.isAppearanceLightNavigationBars = palette.isLight
@@ -111,6 +114,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                             onUpdateSettings = viewModel::updateSettings,
                             onToggleDynamicIcon = viewModel::setDynamicIconEnabled,
                             onToggleWallpaperPalette = viewModel::toggleWallpaperPalette,
+                            onToggleOledDynamicBg = viewModel::setOledDynamicBg,
                             onSelectFixedTheme = viewModel::selectFixedTheme,
                         )
                     }

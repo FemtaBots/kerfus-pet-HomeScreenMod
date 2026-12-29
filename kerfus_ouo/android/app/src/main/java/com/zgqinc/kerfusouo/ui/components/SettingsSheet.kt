@@ -2,6 +2,21 @@ package com.zgqinc.kerfusouo.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,10 +46,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +78,7 @@ fun SettingsSheet(
     onUpdateSettings: ((UserSettings) -> UserSettings) -> Unit,
     onToggleDynamicIcon: (Boolean) -> Unit,
     onToggleWallpaperPalette: () -> Unit,
+    onToggleOledDynamicBg: (Boolean) -> Unit,
     onSelectFixedTheme: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -142,29 +160,57 @@ fun SettingsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 6.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 for (preset in KerfusThemeConfig.FIXED_THEMES) {
                     val active = preset.id == settings.themeId
                     val presetLabel = stringResource(preset.labelRes)
+                    // Snappy spring scale + border transition for instant tap confirmation.
+                    val scale by animateFloatAsState(
+                        targetValue = if (active) 1.08f else 1.0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessHigh,
+                        ),
+                        label = "swatchScale_${preset.id}",
+                    )
+                    val borderWidth by animateDpAsState(
+                        targetValue = if (active) 3.dp else 1.5.dp,
+                        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
+                        label = "swatchBorderW_${preset.id}",
+                    )
+                    val borderColor by animateColorAsState(
+                        targetValue = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                        label = "swatchBorderC_${preset.id}",
+                    )
                     Box(
                         modifier = Modifier
                             .size(38.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
                             .clip(CircleShape)
                             .background(Color(preset.fg))
-                            .border(
-                                width = if (active) 3.dp else 1.5.dp,
-                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                shape = CircleShape,
-                            )
+                            .border(width = borderWidth, color = borderColor, shape = CircleShape)
                             .clickable { onSelectFixedTheme(preset.id) }
                             .semantics { contentDescription = presetLabel },
                     )
                 }
                 if (dynamicSupported) {
-                    val mdyPreview = KerfusThemeConfig.resolveDynamic(context, isDark)
+                    val mdyPreview = KerfusThemeConfig.resolveDynamic(
+                        context = context,
+                        darkTheme = isDark,
+                        oledBlack = settings.oledDynamicBg,
+                    )
+                    val previewDotColor by animateColorAsState(
+                        targetValue = Color(mdyPreview.fg),
+                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                        label = "mdyPreviewDot",
+                    )
                     FilterChip(
                         selected = dynamicPaletteActive,
                         onClick = onToggleWallpaperPalette,
@@ -173,7 +219,7 @@ fun SettingsSheet(
                                 modifier = Modifier
                                     .size(14.dp)
                                     .clip(CircleShape)
-                                    .background(Color(mdyPreview.fg))
+                                    .background(previewDotColor)
                                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                             )
                         },
@@ -181,13 +227,52 @@ fun SettingsSheet(
                     )
                 }
             }
-            Text(
-                text = stringResource(
-                    if (dynamicPaletteActive) R.string.hint_palette_dynamic else R.string.hint_palette_fixed
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+
+            AnimatedVisibility(
+                visible = dynamicPaletteActive,
+                enter = expandVertically(
+                    animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                    expandFrom = Alignment.Top,
+                ) + fadeIn(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)),
+                exit = shrinkVertically(
+                    animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing),
+                    shrinkTowards = Alignment.Top,
+                ) + fadeOut(animationSpec = tween(durationMillis = 130)),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    ToggleRow(
+                        title = stringResource(R.string.label_dynamic_oled),
+                        checked = settings.oledDynamicBg,
+                        onCheckedChange = onToggleOledDynamicBg,
+                    )
+                    Text(
+                        text = stringResource(R.string.hint_dynamic_oled),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            }
+
+            val hintRes = when {
+                dynamicPaletteActive && settings.oledDynamicBg -> R.string.hint_palette_dynamic_oled
+                dynamicPaletteActive -> R.string.hint_palette_dynamic
+                else -> R.string.hint_palette_fixed
+            }
+            AnimatedContent(
+                targetState = hintRes,
+                transitionSpec = {
+                    (fadeIn(tween(160, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(110))).using(SizeTransform(clip = false))
+                },
+                label = "paletteHint",
+            ) { resId ->
+                Text(
+                    text = stringResource(resId),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             SectionTitle(stringResource(R.string.section_interactions))

@@ -32,6 +32,7 @@ data class UserSettings(
     val themeId: String = KerfusThemeConfig.CLASSIC_ID,
     val lastFixedThemeId: String = KerfusThemeConfig.CLASSIC_ID,
     val useDynamicIcon: Boolean = false,
+    val oledDynamicBg: Boolean = false,
 )
 
 data class KerfusUiState(
