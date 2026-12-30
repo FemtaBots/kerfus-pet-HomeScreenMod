@@ -29,6 +29,12 @@ vector_pack/
 * `02_happy_1`（`f029` 基准）与 `04_happy_3`（`f013` 基准）已将首尾不匹配的 `Idle` 静止段对齐到各自表情基准帧，`02`～`06` 的 SMIL 离散关键帧均已在 `t=1` 闭合且首尾共享 `#f0`，消除回绕错位与微抖。
 * `07_sleep` 的 SVG 为单呼吸周期（`26f / 1.083s`），WebM 为 4 次完整呼吸（`104f / 4.333s`）。
 
+## Telegram 成品包与参考
+
+- **贴纸包**：[https://t.me/addstickers/kerfus_animations](https://t.me/addstickers/kerfus_animations)
+- **Emojis（Adaptive）**：[https://t.me/addemoji/kerfus_animations_adaptive](https://t.me/addemoji/kerfus_animations_adaptive)
+- **参考来源**：[r/kerfus — Kerfus face animations out now!](https://www.reddit.com/r/kerfus/comments/1tsqdg6/kerfus_face_animations_out_now/)
+
 ## 署名与许可
 
 - 画面资产许可：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)（代码部分见根目录 `LICENSE` — MIT License）

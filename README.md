@@ -85,7 +85,11 @@ kerfus-pet/
 ## 使用方式
 
 ### 1. Telegram 贴纸与自定义表情
-直接将以下目录中的文件发送给 Telegram 官方 `@Stickers` 机器人即可创建对应合集：
+已发布的现成合集（点击直接添加）：
+- **贴纸包（Video Stickers）**：[https://t.me/addstickers/kerfus_animations](https://t.me/addstickers/kerfus_animations)
+- **动态 Emoji 包（Adaptive）**：[https://t.me/addemoji/kerfus_animations_adaptive](https://t.me/addemoji/kerfus_animations_adaptive)
+
+如需自行创建合集，可直接将以下目录中的文件发送给 Telegram 官方 `@Stickers` 机器人：
 - **Video Stickers**：[`vector_pack/telegram_stickers/`](./vector_pack/telegram_stickers/)（`512×288` 黑底 VP9 WebM，全部 `< 256 KB`、`≤ 3s`）
 - **Custom Video Emoji**：[`vector_pack/telegram_emoji_100px/`](./vector_pack/telegram_emoji_100px/)（`100×100` 透明 Alpha `yuva420p` VP9 WebM，全部 `< 64 KB`、`≤ 3s`）
 - **Animated Stickers / Emoji (`.tgs`)**：[`vector_pack/telegram_tgs/`](./vector_pack/telegram_tgs/)（`512×512` `60 fps` 纯矢量 Lottie gzip，原生透明背景，全部 `< 64 KB`、`≤ 3s`）
@@ -111,3 +115,4 @@ powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
 - **代码部分**：采用 [**MIT License**](./LICENSE)。
 - **画面与矢量资产部分**（SVG / WebM / TGS 及派生路径数据、应用矢量图标）：采用 [**CC BY-NC-SA 4.0**](./LICENSE-ASSETS.md)，非商业性使用，相同方式共享）。
 - **净室说明**：交互状态机设计参考了经典应用 `0u0`（Mike Inel 原作 / elPatrixF 移植）的交互理念，未包含或复用任何第三方 APK 代码或美术资源；本仓库也未包含任何原版机器人视频/图片素材。
+- **参考来源**：[r/kerfus — Kerfus face animations out now!](https://www.reddit.com/r/kerfus/comments/1tsqdg6/kerfus_face_animations_out_now/)
