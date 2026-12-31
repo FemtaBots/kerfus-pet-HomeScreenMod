@@ -370,7 +370,7 @@ private class KerfusCanvasRenderer {
     ) {
         c.drawColor(palette.bg)
         c.save()
-        c.translate(offX, offY)
+        c.translate(offX + engine.faceJiggleX * scale, offY + engine.faceJiggleY * scale)
         c.scale(scale, scale)
         when {
             expr == Expression.DIZZY && poses != null && !poses.dizzySpiralPath.isEmpty -> {

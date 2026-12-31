@@ -25,6 +25,7 @@ data class UserSettings(
     val staticMood: Boolean = false,
     val disableMouthStretch: Boolean = false,
     val disableTiltWink: Boolean = false,
+    val disableShake: Boolean = false,
     val allowSleep: Boolean = true,
     val hideCornerBtn: Boolean = false,
     val showToast: Boolean = false,

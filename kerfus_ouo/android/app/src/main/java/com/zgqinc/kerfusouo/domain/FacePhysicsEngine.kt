@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Headless 60/120Hz physics & expression state machine modeled on 0u0 v1.611 behavior.
@@ -103,12 +104,20 @@ class FacePhysicsEngine {
     var pointerMode: String = "none"
     private var dragSpeedAcc: Float = 0f
 
-    // Accelerometer shake accumulation (0u0 exact g thresholds)
-    private var hasLastAccel = false
-    private var lastAx = 0f
-    private var lastAy = 0f
-    private var lastAz = 0f
-    private var shakeEnergy = 0
+    // 0u0-style low-pass gravity separation + time-normalized shake energy (rate-independent)
+    private var hasGravity = false
+    private var gravX = 0f
+    private var gravY = 0f
+    private var gravZ = 0f
+    private var lastSensorNs = 0L
+    private var shakeEnergy = 0f
+    private var shakeCooldown = 0f
+    private var shakeTargetX = 0f
+    private var shakeTargetY = 0f
+    var faceJiggleX: Float = 0f
+        private set
+    var faceJiggleY: Float = 0f
+        private set
 
     fun setExpression(
         next: Expression,
@@ -192,6 +201,7 @@ class FacePhysicsEngine {
     }
 
     fun onDragShake(dx: Float, dist: Float, poses: KerfusPoseBundle?, settings: UserSettings, callbacks: Callbacks): Boolean {
+        if (settings.disableShake) return false
         if (abs(dx) > 18f) dragSpeedAcc += dist
         if (dragSpeedAcc > 950f) {
             dragSpeedAcc = 0f
@@ -241,43 +251,87 @@ class FacePhysicsEngine {
         if (expr == Expression.IDLE) blinkPhase = 0.01f
     }
 
+    fun resetSensors() {
+        hasGravity = false
+        lastSensorNs = 0L
+        shakeEnergy = 0f
+        shakeTargetX = 0f
+        shakeTargetY = 0f
+        faceJiggleX = 0f
+        faceJiggleY = 0f
+        winkSide = 0
+    }
+
+    /**
+     * Expects screen-aligned acceleration in g (already remapped by display rotation).
+     */
     fun onAccelerometer(
         axG: Float,
         ayG: Float,
         azG: Float,
+        timestampNs: Long,
         poses: KerfusPoseBundle?,
         settings: UserSettings,
         callbacks: Callbacks,
     ) {
-        if (hasLastAccel) {
-            val delta = abs(axG - lastAx) + abs(ayG - lastAy) + abs(azG - lastAz)
-            if (delta > 0.12f) {
-                idleSeconds = 0f
-                if (expr == Expression.SLEEP) {
-                    setExpression(Expression.IDLE, poses, settings, callbacks, notify = false, style = TransitionStyle.SNAPPY)
-                }
+        val sensorDt = if (lastSensorNs > 0L && timestampNs > lastSensorNs) {
+            ((timestampNs - lastSensorNs) / 1_000_000_000f).coerceIn(0.005f, 0.1f)
+        } else {
+            0.02f
+        }
+        lastSensorNs = timestampNs
+
+        if (!hasGravity) {
+            gravX = axG
+            gravY = ayG
+            gravZ = azG
+            hasGravity = true
+            return
+        }
+
+        // Exponential low-pass filter (~0.895 at 50 Hz, matching 0u0's 0.9 gravity filter).
+        val alpha = exp(-sensorDt / 0.18f)
+        gravX = alpha * gravX + (1f - alpha) * axG
+        gravY = alpha * gravY + (1f - alpha) * ayG
+        gravZ = alpha * gravZ + (1f - alpha) * azG
+
+        val lx = axG - gravX
+        val ly = ayG - gravY
+        val lz = azG - gravZ
+        val linMag = sqrt(lx * lx + ly * ly + lz * lz)
+
+        if (linMag > 0.16f) {
+            idleSeconds = 0f
+            if (expr == Expression.SLEEP) {
+                setExpression(Expression.IDLE, poses, settings, callbacks, notify = false, style = TransitionStyle.SNAPPY)
             }
-            if (delta > 1.50f) {
-                shakeEnergy += 2
-            } else if (delta > 0f && delta <= 0.70f && shakeEnergy > 0) {
-                shakeEnergy -= 1
+        }
+
+        if (!settings.disableShake) {
+            if (linMag > 0.18f) {
+                shakeTargetX = (lx * 26f).coerceIn(-40f, 40f)
+                shakeTargetY = (-ly * 26f).coerceIn(-40f, 40f)
             }
-            if (shakeEnergy > 15) {
-                shakeEnergy = 0
+            if (linMag > 0.48f) {
+                shakeEnergy = min(1.6f, shakeEnergy + (linMag - 0.35f) * sensorDt * 4.2f)
+            }
+            if (shakeEnergy >= 1.0f && shakeCooldown <= 0f) {
+                shakeEnergy = 0f
+                shakeCooldown = 1.1f
                 callbacks.onHaptic(45)
                 setExpression(Expression.DIZZY, poses, settings, callbacks, holdSec = 4.2f, notify = true, style = TransitionStyle.SNAPPY)
             }
+        } else {
+            shakeEnergy = 0f
+            shakeTargetX = 0f
+            shakeTargetY = 0f
         }
-        lastAx = axG
-        lastAy = ayG
-        lastAz = azG
-        hasLastAccel = true
 
         if (settings.disableTiltWink) {
             winkSide = 0
-        } else if (abs(ayG) >= 0.40f && expr == Expression.IDLE) {
-            winkSide = if (ayG < 0f) -1 else 1
-        } else if (abs(ayG) < 0.25f) {
+        } else if (abs(axG) >= 0.40f && expr == Expression.IDLE) {
+            winkSide = if (axG < 0f) -1 else 1
+        } else if (abs(axG) < 0.25f) {
             winkSide = 0
         }
     }
@@ -304,6 +358,17 @@ class FacePhysicsEngine {
         if (paused) return
 
         clipTime += dt
+        if (shakeCooldown > 0f) shakeCooldown = max(0f, shakeCooldown - dt)
+        shakeEnergy = max(0f, shakeEnergy - dt * 0.62f)
+        val jDecay = exp(-12f * dt)
+        shakeTargetX *= jDecay
+        shakeTargetY *= jDecay
+        val jRate = 1f - exp(-22f * dt)
+        faceJiggleX += (shakeTargetX - faceJiggleX) * jRate
+        faceJiggleY += (shakeTargetY - faceJiggleY) * jRate
+        if (abs(faceJiggleX) < 0.15f) faceJiggleX = 0f
+        if (abs(faceJiggleY) < 0.15f) faceJiggleY = 0f
+
         if (prevExpr != null) {
             prevClipTime += dt
             fadeProgress = min(1f, fadeProgress + dt / max(0.01f, transitionDurationSec))

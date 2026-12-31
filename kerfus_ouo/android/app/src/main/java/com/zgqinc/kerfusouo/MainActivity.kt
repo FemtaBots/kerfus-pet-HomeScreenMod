@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.Surface
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -157,6 +158,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onPause() {
         super.onPause()
         sensorManager?.unregisterListener(this)
+        viewModel.resetSensors()
         viewModel.setPaused(true)
     }
 
@@ -167,10 +169,27 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+        val rawX = event.values[0] / 9.81f
+        val rawY = event.values[1] / 9.81f
+        val rawZ = event.values[2] / 9.81f
+        @Suppress("DEPRECATION")
+        val rotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.rotation ?: Surface.ROTATION_90
+        } else {
+            windowManager.defaultDisplay.rotation
+        }
+        // Remap sensor axes into screen coordinates (matches 0u0 filterAccelerometer orientation handling).
+        val (axG, ayG) = when (rotation) {
+            Surface.ROTATION_90 -> -rawY to rawX
+            Surface.ROTATION_180 -> rawX to -rawY
+            Surface.ROTATION_270 -> rawY to -rawX
+            else -> -rawX to rawY
+        }
         viewModel.onAccelerometer(
-            axG = event.values[0] / 9.81f,
-            ayG = event.values[1] / 9.81f,
-            azG = event.values[2] / 9.81f,
+            axG = axG,
+            ayG = ayG,
+            azG = rawZ,
+            timestampNs = event.timestamp,
         )
     }
 

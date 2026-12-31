@@ -96,6 +96,7 @@
     staticMood: false,
     disableMouthStretch: false,
     disableTiltWink: false,
+    disableShake: false,
     allowSleep: true,
     hideCornerBtn: false,
     showToast: false,
@@ -135,6 +136,7 @@
   const optStaticMood = document.getElementById('opt-static-mood');
   const optNoMouth = document.getElementById('opt-no-mouth');
   const optNoTilt = document.getElementById('opt-no-tilt');
+  const optNoShake = document.getElementById('opt-no-shake');
   const optSleep = document.getElementById('opt-sleep');
   const optHideBtn = document.getElementById('opt-hide-btn');
   const optToast = document.getElementById('opt-toast');
@@ -196,6 +198,11 @@
     cheekPullX: 0,
     cheekPullY: 0,
     shakeEnergy: 0,
+    shakeCooldown: 0,
+    shakeTargetX: 0,
+    shakeTargetY: 0,
+    jiggleX: 0,
+    jiggleY: 0,
     dizzyTime: 0,
     tiltX: 0,              // normalized -1..1 from DeviceOrientation gamma
     moodDriftTick: 0,
@@ -447,6 +454,7 @@
     optStaticMood.checked = prefs.staticMood;
     optNoMouth.checked = prefs.disableMouthStretch;
     optNoTilt.checked = prefs.disableTiltWink;
+    optNoShake.checked = prefs.disableShake;
     optSleep.checked = prefs.allowSleep;
     optHideBtn.checked = prefs.hideCornerBtn;
     optToast.checked = prefs.showToast;
@@ -454,13 +462,13 @@
     optMood.value = String(prefs.mood);
     moodReadout.textContent = moodLabel(prefs.mood);
     syncSliderValue();
-    [optLock, optStaticMood, optNoMouth, optNoTilt, optSleep, optHideBtn, optToast].forEach(syncSwitchVisual);
+    [optLock, optStaticMood, optNoMouth, optNoTilt, optNoShake, optSleep, optHideBtn, optToast].forEach(syncSwitchVisual);
     applyTheme();
     syncDockUI();
     updatePlayUI();
   }
 
-  [optLock, optStaticMood, optNoMouth, optNoTilt, optSleep, optHideBtn, optToast].forEach(attachSwitchDrag);
+  [optLock, optStaticMood, optNoMouth, optNoTilt, optNoShake, optSleep, optHideBtn, optToast].forEach(attachSwitchDrag);
 
   // Build color swatch buttons
   for (const th of THEMES) {
@@ -528,6 +536,15 @@
   optStaticMood.addEventListener('change', () => { prefs.staticMood = optStaticMood.checked; savePrefs(); });
   optNoMouth.addEventListener('change', () => { prefs.disableMouthStretch = optNoMouth.checked; savePrefs(); });
   optNoTilt.addEventListener('change', () => { prefs.disableTiltWink = optNoTilt.checked; savePrefs(); });
+  optNoShake.addEventListener('change', () => {
+    prefs.disableShake = optNoShake.checked;
+    if (prefs.disableShake) {
+      state.shakeEnergy = 0;
+      state.shakeTargetX = 0;
+      state.shakeTargetY = 0;
+    }
+    savePrefs();
+  });
   optSleep.addEventListener('change', () => { prefs.allowSleep = optSleep.checked; savePrefs(); });
   optHideBtn.addEventListener('change', () => {
     prefs.hideCornerBtn = optHideBtn.checked;
@@ -558,29 +575,54 @@
     } catch { /* unsupported */ }
   });
 
-  // Sensor integration (DeviceMotionEvent for shake, DeviceOrientationEvent for tilt wink)
-  let lastAx = null, lastAy = null, lastAz = null;
+  // Sensor integration: 0u0-style low-pass gravity separation + rate-independent shake energy
+  let hasGrav = false, gravX = 0, gravY = 0, gravZ = 0, lastMotionTs = 0;
   function handleMotion(e) {
     if (!state.playing) return;
     const acc = e.accelerationIncludingGravity || e.acceleration;
     if (!acc) return;
+    const isLinearOnly = !e.accelerationIncludingGravity && !!e.acceleration;
+    const now = performance.now();
+    const sdt = lastMotionTs > 0 ? Math.max(0.005, Math.min(0.1, (now - lastMotionTs) / 1000)) : 0.02;
+    lastMotionTs = now;
     const ax = (acc.x || 0) / 9.81;
     const ay = (acc.y || 0) / 9.81;
     const az = (acc.z || 0) / 9.81;
-    if (lastAx !== null) {
-      const delta = Math.abs(ax - lastAx) + Math.abs(ay - lastAy) + Math.abs(az - lastAz);
-      if (delta > 0.12) {
-        state.idleSeconds = 0;
-        if (state.expr === 'sleep') setExpression('idle', 0);
-      }
-      if (delta > 1.5) state.shakeEnergy += 2;
-      else if (delta > 0 && delta <= 0.7) state.shakeEnergy = Math.max(0, state.shakeEnergy - 1);
-      if (state.shakeEnergy > 15 && state.expr !== 'dizzy') {
-        state.shakeEnergy = 0;
-        setExpression('dizzy', 4.2);
-      }
+
+    let lx, ly, lz;
+    if (isLinearOnly) {
+      lx = ax; ly = ay; lz = az;
+    } else {
+      if (!hasGrav) { gravX = ax; gravY = ay; gravZ = az; hasGrav = true; return; }
+      const alpha = Math.exp(-sdt / 0.18);
+      gravX = alpha * gravX + (1 - alpha) * ax;
+      gravY = alpha * gravY + (1 - alpha) * ay;
+      gravZ = alpha * gravZ + (1 - alpha) * az;
+      lx = ax - gravX; ly = ay - gravY; lz = az - gravZ;
     }
-    lastAx = ax; lastAy = ay; lastAz = az;
+    const linMag = Math.hypot(lx, ly, lz);
+    if (linMag > 0.16) {
+      state.idleSeconds = 0;
+      if (state.expr === 'sleep') setExpression('idle', 0, false, 'snappy');
+    }
+    if (!prefs.disableShake) {
+      if (linMag > 0.18) {
+        state.shakeTargetX = Math.max(-40, Math.min(40, lx * 26));
+        state.shakeTargetY = Math.max(-40, Math.min(40, -ly * 26));
+      }
+      if (linMag > 0.48) {
+        state.shakeEnergy = Math.min(1.6, state.shakeEnergy + (linMag - 0.35) * sdt * 4.2);
+      }
+      if (state.shakeEnergy >= 1.0 && state.shakeCooldown <= 0) {
+        state.shakeEnergy = 0;
+        state.shakeCooldown = 1.1;
+        setExpression('dizzy', 4.2, false, 'snappy');
+      }
+    } else {
+      state.shakeEnergy = 0;
+      state.shakeTargetX = 0;
+      state.shakeTargetY = 0;
+    }
   }
   function handleOrientation(e) {
     if (prefs.disableTiltWink) { state.tiltX = 0; return; }
@@ -702,12 +744,14 @@
       state.blushAlpha = Math.min(0.85, state.blushAlpha + 0.04);
       if (state.expr !== 'idle') setExpression('idle', 0, true, 'snappy');
     } else if (state.pointerMode === 'bg' || state.pointerMode === 'eyeL' || state.pointerMode === 'eyeR') {
-      // Desktop rapid drag-shake triggers dizzy!
-      if (Math.abs(dx) > 18) state.dragSpeedAcc += dist;
-      if (state.dragSpeedAcc > 950) {
-        state.dragSpeedAcc = 0;
-        setExpression('dizzy', 4.0, false, 'snappy');
-        state.pointerMode = 'none';
+      // Desktop rapid drag-shake triggers dizzy when shake isn't disabled!
+      if (!prefs.disableShake) {
+        if (Math.abs(dx) > 18) state.dragSpeedAcc += dist;
+        if (state.dragSpeedAcc > 950) {
+          state.dragSpeedAcc = 0;
+          setExpression('dizzy', 4.0, false, 'snappy');
+          state.pointerMode = 'none';
+        }
       }
     }
   });
@@ -1121,7 +1165,7 @@
     c.fillStyle = theme.bg;
     c.fillRect(0, 0, viewW, viewH);
     c.save();
-    c.translate(offX, offY);
+    c.translate(offX + state.jiggleX * drawScale, offY + state.jiggleY * drawScale);
     c.scale(drawScale, drawScale);
     if (key === 'idle') drawIdleFace(c, theme);
     else if (key === 'dizzy') drawDizzyFace(c, theme);
@@ -1133,6 +1177,17 @@
     if (!state.playing) return;
 
     state.clipTime += dt;
+    if (state.shakeCooldown > 0) state.shakeCooldown = Math.max(0, state.shakeCooldown - dt);
+    state.shakeEnergy = Math.max(0, state.shakeEnergy - dt * 0.62);
+    const jDecay = Math.exp(-12 * dt);
+    state.shakeTargetX *= jDecay;
+    state.shakeTargetY *= jDecay;
+    const jRate = 1 - Math.exp(-22 * dt);
+    state.jiggleX += (state.shakeTargetX - state.jiggleX) * jRate;
+    state.jiggleY += (state.shakeTargetY - state.jiggleY) * jRate;
+    if (Math.abs(state.jiggleX) < 0.15) state.jiggleX = 0;
+    if (Math.abs(state.jiggleY) < 0.15) state.jiggleY = 0;
+
     if (state.prevExpr) {
       state.prevClipTime += dt;
       state.fadeProgress = Math.min(1, state.fadeProgress + dt / Math.max(0.01, state.fadeDur));

@@ -331,6 +331,9 @@ fun SettingsSheet(
             ToggleRow(stringResource(R.string.toggle_disable_tilt_wink), settings.disableTiltWink) { v ->
                 onUpdateSettings { it.copy(disableTiltWink = v) }
             }
+            ToggleRow(stringResource(R.string.toggle_disable_shake), settings.disableShake) { v ->
+                onUpdateSettings { it.copy(disableShake = v) }
+            }
             ToggleRow(stringResource(R.string.toggle_allow_sleep), settings.allowSleep) { v ->
                 onUpdateSettings { it.copy(allowSleep = v) }
             }

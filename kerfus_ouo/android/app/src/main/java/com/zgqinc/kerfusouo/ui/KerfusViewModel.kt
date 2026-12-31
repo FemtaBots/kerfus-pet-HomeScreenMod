@@ -145,9 +145,13 @@ class KerfusViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(isPaused = paused) }
     }
 
-    fun onAccelerometer(axG: Float, ayG: Float, azG: Float) {
+    fun onAccelerometer(axG: Float, ayG: Float, azG: Float, timestampNs: Long) {
         val state = _uiState.value
-        engine.onAccelerometer(axG, ayG, azG, state.poses, state.settings, engineCallbacks)
+        engine.onAccelerometer(axG, ayG, azG, timestampNs, state.poses, state.settings, engineCallbacks)
+    }
+
+    fun resetSensors() {
+        engine.resetSensors()
     }
 
     private companion object {

@@ -44,6 +44,7 @@
     <string name="toggle_static_mood">Static mood (stop auto drift)</string>
     <string name="toggle_disable_mouth_stretch">Disable mouth stretch</string>
     <string name="toggle_disable_tilt_wink">Disable tilt wink (gravity)</string>
+    <string name="toggle_disable_shake">Disable shake dizzy</string>
     <string name="toggle_allow_sleep">Allow idle sleep (disable keep-on)</string>
     <string name="toggle_hide_corner_btn">Hide corner button (double-tap background)</string>
     <string name="toggle_show_toast">Show action toasts</string>

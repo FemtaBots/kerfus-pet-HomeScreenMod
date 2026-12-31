@@ -44,6 +44,7 @@
     <string name="toggle_static_mood">固定心情（停止自动变化）</string>
     <string name="toggle_disable_mouth_stretch">禁用嘴部拉伸</string>
     <string name="toggle_disable_tilt_wink">禁用倾斜眨眼（重力）</string>
+    <string name="toggle_disable_shake">禁用摇晃眩晕</string>
     <string name="toggle_allow_sleep">允许挂机睡觉（关闭常亮）</string>
     <string name="toggle_hide_corner_btn">隐藏右上角按钮（双击空白打开）</string>
     <string name="toggle_show_toast">显示 Toast</string>

@@ -33,6 +33,7 @@ class SettingsRepository(private val appContext: Context) {
             staticMood = prefs[Keys.STATIC_MOOD] ?: false,
             disableMouthStretch = prefs[Keys.DISABLE_MOUTH_STRETCH] ?: false,
             disableTiltWink = prefs[Keys.DISABLE_TILT_WINK] ?: false,
+            disableShake = prefs[Keys.DISABLE_SHAKE] ?: false,
             allowSleep = prefs[Keys.ALLOW_SLEEP] ?: true,
             hideCornerBtn = prefs[Keys.HIDE_CORNER_BTN] ?: false,
             showToast = prefs[Keys.SHOW_TOAST] ?: false,
@@ -50,6 +51,7 @@ class SettingsRepository(private val appContext: Context) {
             prefs[Keys.STATIC_MOOD] = settings.staticMood
             prefs[Keys.DISABLE_MOUTH_STRETCH] = settings.disableMouthStretch
             prefs[Keys.DISABLE_TILT_WINK] = settings.disableTiltWink
+            prefs[Keys.DISABLE_SHAKE] = settings.disableShake
             prefs[Keys.ALLOW_SLEEP] = settings.allowSleep
             prefs[Keys.HIDE_CORNER_BTN] = settings.hideCornerBtn
             prefs[Keys.SHOW_TOAST] = settings.showToast
@@ -66,6 +68,7 @@ class SettingsRepository(private val appContext: Context) {
         val STATIC_MOOD = booleanPreferencesKey("static_mood")
         val DISABLE_MOUTH_STRETCH = booleanPreferencesKey("disable_mouth_stretch")
         val DISABLE_TILT_WINK = booleanPreferencesKey("disable_tilt_wink")
+        val DISABLE_SHAKE = booleanPreferencesKey("disable_shake")
         val ALLOW_SLEEP = booleanPreferencesKey("allow_sleep")
         val HIDE_CORNER_BTN = booleanPreferencesKey("hide_corner_btn")
         val SHOW_TOAST = booleanPreferencesKey("show_toast")
