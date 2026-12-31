@@ -28,11 +28,13 @@ import androidx.compose.ui.platform.LocalDensity
 import com.zgqinc.kerfusouo.data.IdleClipData
 import com.zgqinc.kerfusouo.data.KerfusPoseBundle
 import com.zgqinc.kerfusouo.data.KerfusPoseRepository
+import com.zgqinc.kerfusouo.domain.FaceCycleLogic
 import com.zgqinc.kerfusouo.domain.FacePhysicsEngine
 import com.zgqinc.kerfusouo.ui.Expression
 import com.zgqinc.kerfusouo.ui.UserSettings
 import com.zgqinc.kerfusouo.ui.theme.KerfusFacePalette
 import com.zgqinc.kerfusouo.ui.theme.LocalKerfusFacePalette
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.max
@@ -55,7 +57,8 @@ fun KerfusFaceCanvas(
     settings: UserSettings,
     paused: Boolean,
     callbacks: FacePhysicsEngine.Callbacks,
-    onOpenSettings: () -> Unit,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalKerfusFacePalette.current
@@ -65,7 +68,8 @@ fun KerfusFaceCanvas(
     val latestSettings by rememberUpdatedState(settings)
     val latestPaused by rememberUpdatedState(paused)
     val latestCallbacks by rememberUpdatedState(callbacks)
-    val latestOpenSettings by rememberUpdatedState(onOpenSettings)
+    val latestTap by rememberUpdatedState(onTap)
+    val latestLongPress by rememberUpdatedState(onLongPress)
 
     val renderer = remember { KerfusCanvasRenderer() }
     var drawTick by remember { mutableLongStateOf(0L) }
@@ -89,25 +93,12 @@ fun KerfusFaceCanvas(
     }
 
     fun computeTransform(w: Float, h: Float): Triple<Float, Float, Float> {
-        val pad = if (w < h) 0.96f else 0.94f
-        val scale = min((w * pad) / SRC_W, (h * pad) / SRC_H)
+        // Contain: fit the whole 1920×1080 face on screen with no crop.
+        val scale = min(w / SRC_W, h / SRC_H)
         val ox = (w - SRC_W * scale) * 0.5f
         val oy = (h - SRC_H * scale) * 0.5f
         return Triple(scale, ox, oy)
     }
-
-    fun hitZone(fx: Float, fy: Float, disableMouth: Boolean): String = when {
-        fx > 430 && fx < 1490 && fy < 290 -> "headpat"
-        fx > 820 && fx < 1100 && fy > 615 && fy < 745 -> "nose"
-        !disableMouth && fx > 720 && fx < 1200 && fy >= 745 && fy < 935 -> "mouth"
-        fx > 140 && fx < 430 && fy > 600 && fy < 920 -> "cheekL"
-        fx > 1490 && fx < 1780 && fy > 600 && fy < 920 -> "cheekR"
-        fx > 200 && fx < 860 && fy > 230 && fy < 840 -> "eyeL"
-        fx > 1060 && fx < 1720 && fy > 230 && fy < 840 -> "eyeR"
-        else -> "bg"
-    }
-
-    val lastTapMs = remember { LongArray(1) }
 
     Canvas(
         modifier = modifier
@@ -120,129 +111,55 @@ fun KerfusFaceCanvas(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val w = size.width.toFloat()
-                    val h = size.height.toFloat()
-                    val (scale, ox, oy) = computeTransform(w, h)
-
-                    engine.wakeCornerButton()
-                    engine.cancelIdleClip()
-
-                    val cornerSz = 44f * density
-                    val cornerPad = 12f * density
-                    if (down.position.x >= w - cornerSz - cornerPad * 1.5f && down.position.y <= cornerSz + cornerPad * 1.5f) {
-                        latestCallbacks.onHaptic(18)
-                        latestOpenSettings()
-                        down.consume()
-                        return@awaitEachGesture
-                    }
-
                     val downPos = down.position
                     var lastPos = downPos
+                    var movedFar = false
+                    var longPressFired = false
                     val downTimeMs = SystemClock.uptimeMillis()
                     engine.pointerDown = true
                     engine.resetDragShake()
-                    engine.resetPatDist()
+                    engine.cancelIdleClip()
 
-                    if (engine.expr == Expression.SLEEP) {
-                        engine.wakeFromSleep(latestPoses, latestSettings, latestCallbacks)
-                        latestCallbacks.onHaptic(18)
-                        engine.pointerMode = "none"
-                    } else {
-                        val fx = (downPos.x - ox) / scale
-                        val fy = (downPos.y - oy) / scale
-                        val zone = hitZone(fx, fy, latestSettings.disableMouthStretch)
-                        engine.pointerMode = zone
-                        when (zone) {
-                            "headpat" -> engine.patActive = true
-                            "mouth" -> engine.mouthDragging = true
-                            "cheekL" -> engine.cheekSide = -1
-                            "cheekR" -> engine.cheekSide = 1
+                    var lifted = false
+                    while (!lifted) {
+                        val elapsed = SystemClock.uptimeMillis() - downTimeMs
+                        val remaining = FaceCycleLogic.LONG_PRESS_MS - elapsed
+                        val event = if (!longPressFired && !movedFar && remaining > 0L) {
+                            withTimeoutOrNull(remaining) { awaitPointerEvent() }
+                        } else {
+                            awaitPointerEvent()
                         }
-                    }
-
-                    var ended = false
-                    while (!ended) {
-                        val event = awaitPointerEvent()
+                        if (event == null) {
+                            if (!longPressFired && !movedFar) {
+                                longPressFired = true
+                                latestLongPress()
+                            }
+                            continue
+                        }
                         val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
                         if (change == null || !change.pressed) {
-                            ended = true
+                            lifted = true
                             val upPos = change?.position ?: lastPos
-                            val now = SystemClock.uptimeMillis()
-                            val elapsed = now - downTimeMs
-                            val moved = hypot(upPos.x - downPos.x, upPos.y - downPos.y)
-                            val mode = engine.pointerMode
-                            engine.pointerDown = false
-                            engine.pointerMode = "none"
-                            engine.patActive = false
-                            engine.mouthDragging = false
-
-                            if (elapsed < 350 && moved < 13f * density) {
-                                when (mode) {
-                                    "eyeL" -> engine.onTapEye(-1, latestPoses, latestSettings, latestCallbacks)
-                                    "eyeR" -> engine.onTapEye(1, latestPoses, latestSettings, latestCallbacks)
-                                    "nose" -> engine.onTapNose(latestPoses, latestSettings, latestCallbacks)
-                                    "bg" -> {
-                                        if (now - lastTapMs[0] < 280) {
-                                            latestOpenSettings()
-                                        } else {
-                                            engine.onTapBackground()
-                                        }
-                                        lastTapMs[0] = now
-                                    }
-                                }
+                            if (hypot(upPos.x - downPos.x, upPos.y - downPos.y) >= 18f * density) {
+                                movedFar = true
                             }
                         } else {
                             val pos = change.position
-                            val fx = (pos.x - ox) / scale
-                            val fy = (pos.y - oy) / scale
-                            engine.onGazeTarget((fx - SRC_W * 0.5f) / 680f, (fy - SRC_H * 0.5f) / 420f)
-                            engine.wakeCornerButton()
                             val dx = pos.x - lastPos.x
                             val dy = pos.y - lastPos.y
-                            val dist = hypot(dx, dy)
                             lastPos = pos
-
-                            when (engine.pointerMode) {
-                                "headpat" -> engine.onHeadPatMove(dist, latestPoses, latestSettings, latestCallbacks)
-                                "mouth" -> {
-                                    val dpx = (pos.x - downPos.x) / scale
-                                    val dpy = (pos.y - downPos.y) / scale
-                                    engine.mouthPullX = (dpx * 0.65f).coerceIn(-120f, 120f)
-                                    engine.mouthPullY = (dpy * 0.72f).coerceIn(-25f, 145f)
-                                    if (engine.expr != Expression.IDLE) {
-                                        engine.setExpression(
-                                            Expression.IDLE,
-                                            latestPoses,
-                                            latestSettings,
-                                            latestCallbacks,
-                                            style = FacePhysicsEngine.TransitionStyle.SNAPPY,
-                                        )
-                                    }
-                                }
-                                "cheekL", "cheekR" -> {
-                                    val dpx = (pos.x - downPos.x) / scale
-                                    val dpy = (pos.y - downPos.y) / scale
-                                    engine.cheekPullX = (dpx * 0.6f).coerceIn(-90f, 90f)
-                                    engine.cheekPullY = (dpy * 0.5f).coerceIn(-55f, 55f)
-                                    engine.addBlush(0.04f)
-                                    if (engine.expr != Expression.IDLE) {
-                                        engine.setExpression(
-                                            Expression.IDLE,
-                                            latestPoses,
-                                            latestSettings,
-                                            latestCallbacks,
-                                            style = FacePhysicsEngine.TransitionStyle.SNAPPY,
-                                        )
-                                    }
-                                }
-                                "bg", "eyeL", "eyeR" -> {
-                                    if (engine.onDragShake(dx, dist, latestPoses, latestSettings, latestCallbacks)) {
-                                        engine.pointerMode = "none"
-                                    }
-                                }
+                            if (hypot(pos.x - downPos.x, pos.y - downPos.y) >= 18f * density) {
+                                movedFar = true
                             }
+                            engine.onDragShake(dx, hypot(dx, dy), latestPoses, latestSettings, latestCallbacks)
                             change.consume()
                         }
+                    }
+
+                    engine.pointerDown = false
+                    engine.pointerMode = "none"
+                    if (!longPressFired && !movedFar) {
+                        latestTap()
                     }
                 }
             },
@@ -338,21 +255,6 @@ private class KerfusCanvasRenderer {
             canvas.drawBitmap(tb, 0f, 0f, blitPaint)
         } else {
             drawExprTo(canvas, engine.expr, engine.clipTime, scale, offX, offY, engine, poses, settings, palette)
-        }
-
-        // Auto-fading corner "..." menu button (mirrors 0u0)
-        if (engine.cornerBtnAlpha > 0.02f) {
-            val sz = 44f * density
-            val cx = w - sz * 0.5f - 10f * density
-            val cy = sz * 0.5f + 10f * density
-            menuPaint.color = palette.fg
-            menuPaint.alpha = (engine.cornerBtnAlpha * 48f).roundToInt()
-            canvas.drawCircle(cx, cy, 18f * density, menuPaint)
-            menuPaint.alpha = (engine.cornerBtnAlpha * 235f).roundToInt()
-            val rDot = 2.1f * density
-            canvas.drawCircle(cx - 6.5f * density, cy, rDot, menuPaint)
-            canvas.drawCircle(cx, cy, rDot, menuPaint)
-            canvas.drawCircle(cx + 6.5f * density, cy, rDot, menuPaint)
         }
     }
 

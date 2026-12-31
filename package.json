@@ -1,0 +1,10 @@
+{
+  "name": "kerfus-pet-homescreen",
+  "private": true,
+  "version": "2.4.0",
+  "description": "Offline face-only home-app checks for the Kerfuś phone APK",
+  "scripts": {
+    "test": "node scripts/test-face-logic.mjs",
+    "test:face": "node scripts/test-face-logic.mjs"
+  }
+}

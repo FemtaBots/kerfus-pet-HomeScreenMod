@@ -29,13 +29,13 @@ class SettingsRepository(private val appContext: Context) {
         }
         val rawDynamicIcon = prefs[Keys.USE_DYNAMIC_ICON] ?: false
         UserSettings(
-            lockEmotions = prefs[Keys.LOCK_EMOTIONS] ?: false,
-            staticMood = prefs[Keys.STATIC_MOOD] ?: false,
-            disableMouthStretch = prefs[Keys.DISABLE_MOUTH_STRETCH] ?: false,
+            lockEmotions = prefs[Keys.LOCK_EMOTIONS] ?: true,
+            staticMood = prefs[Keys.STATIC_MOOD] ?: true,
+            disableMouthStretch = prefs[Keys.DISABLE_MOUTH_STRETCH] ?: true,
             disableTiltWink = prefs[Keys.DISABLE_TILT_WINK] ?: false,
             disableShake = prefs[Keys.DISABLE_SHAKE] ?: false,
-            allowSleep = prefs[Keys.ALLOW_SLEEP] ?: true,
-            hideCornerBtn = prefs[Keys.HIDE_CORNER_BTN] ?: false,
+            allowSleep = prefs[Keys.ALLOW_SLEEP] ?: false,
+            hideCornerBtn = prefs[Keys.HIDE_CORNER_BTN] ?: true,
             showToast = prefs[Keys.SHOW_TOAST] ?: false,
             mood = (prefs[Keys.MOOD] ?: 0).coerceIn(0, 20),
             themeId = resolvedTheme,

@@ -1,0 +1,115 @@
+name: Build Kerfuś APK
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platforms;android-37.0" "build-tools;36.1.0"
+          sdkmanager --list | head -n 80
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Face-logic tests
+        run: npm test
+
+      - name: Build release APK
+        working-directory: kerfus_ouo/android
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Verify APK
+        run: |
+          OUT=kerfus_ouo/android/app/build/outputs/apk/release
+          APK="$OUT/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            UNSIGNED="$OUT/app-release-unsigned.apk"
+            test -f "$UNSIGNED"
+            APKSIGNER="$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner | sort | tail -n 1)"
+            "$APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out "$APK" "$UNSIGNED"
+          fi
+          AAPT="$(ls -1 "$ANDROID_HOME"/build-tools/*/aapt | sort | tail -n 1)"
+          test -f "$APK"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
+          grep -q "armeabi-v7a" /tmp/apk-badging.txt
+          grep -q "arm64-v8a" /tmp/apk-badging.txt
+          if grep -E "uses-permission: name='android.permission.(INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|SYSTEM_ALERT_WINDOW|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO)'" /tmp/apk-badging.txt; then
+            echo "APK still declares a permission that the face-only app should not need"
+            exit 1
+          fi
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml | tee /tmp/apk-manifest.txt
+          grep -q "android.intent.category.HOME" /tmp/apk-manifest.txt
+          grep -q "android.intent.category.DEFAULT" /tmp/apk-manifest.txt
+          grep -q "android.intent.category.LAUNCHER" /tmp/apk-manifest.txt
+          APK="$APK" python3 - <<'PY'
+          import os, zipfile
+          apk = os.environ["APK"]
+          with zipfile.ZipFile(apk) as z:
+            names = z.namelist()
+            if "assets/kerfus_poses.json" not in names:
+              raise SystemExit("APK is missing bundled face poses")
+            poses = z.read("assets/kerfus_poses.json").decode("utf-8")
+            for clip in ("happy_1", "happy_2", "happy_3", "angry_1", "angry_2", "sleep"):
+              if clip not in poses:
+                raise SystemExit(f"APK poses missing {clip}")
+            blocked = [n for n in names if "can_service" in n or n.endswith(".apk")]
+            if blocked:
+              raise SystemExit(f"APK contains unexpected payload: {blocked}")
+            dex = b"".join(z.read(n) for n in names if n.endswith(".dex"))
+            if b"CANBus" in dex or b"can_service" in dex:
+              raise SystemExit("APK still contains CAN bus classes")
+          print("APK contains bundled faces and no CAN bus payload")
+          PY
+          mkdir -p /tmp/kerfus-apk
+          cp "$APK" /tmp/kerfus-apk/kerfus-phone.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kerfus-phone-apk
+          path: /tmp/kerfus-apk/kerfus-phone.apk
+          if-no-files-found: error
+          retention-days: 14

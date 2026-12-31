@@ -21,13 +21,13 @@ enum class Expression(val id: String, @param:StringRes val labelRes: Int) {
 }
 
 data class UserSettings(
-    val lockEmotions: Boolean = false,
-    val staticMood: Boolean = false,
-    val disableMouthStretch: Boolean = false,
+    val lockEmotions: Boolean = true,
+    val staticMood: Boolean = true,
+    val disableMouthStretch: Boolean = true,
     val disableTiltWink: Boolean = false,
     val disableShake: Boolean = false,
-    val allowSleep: Boolean = true,
-    val hideCornerBtn: Boolean = false,
+    val allowSleep: Boolean = false,
+    val hideCornerBtn: Boolean = true,
     val showToast: Boolean = false,
     val mood: Int = 0,
     val themeId: String = KerfusThemeConfig.CLASSIC_ID,

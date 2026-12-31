@@ -9,13 +9,13 @@ android {
 
     defaultConfig {
         applicationId = "com.zgqinc.kerfusouo"
-        minSdk = 24
+        minSdk = 23
         targetSdk = 37
-        versionCode = 7
-        versionName = "2.3.1"
+        versionCode = 8
+        versionName = "2.4.0"
 
         ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
         }
 
         vectorDrawables {
@@ -54,7 +54,7 @@ android {
             signingConfig = when {
                 releaseSigning.storeFile?.exists() == true -> releaseSigning
                 localKey.exists() -> signingConfigs.getByName("debug")
-                else -> null
+                else -> signingConfigs.getByName("debug")
             }
         }
         debug {
