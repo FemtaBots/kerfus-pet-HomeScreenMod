@@ -1,0 +1,13 @@
+{
+  "name": "blend-pose-studio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Inspect .blend scenes and pose recognized armatures",
+  "scripts": {
+    "start": "python3 server/server.py",
+    "test": "python3 scripts/test_export.py"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  }
+}
