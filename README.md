@@ -112,6 +112,10 @@ Phone home-app build: the Android APK opens straight to the offline face, cycles
 powershell -ExecutionPolicy Bypass -File .\kerfus_ouo\android\build_apk.ps1
 ```
 
+## Blend Pose Studio
+
+[`blend_studio/`](./blend_studio/) is a local app that opens `.blend` files, recognizes armatures, meshes, materials, and textures, and provides FK/IK posing tools. See [`blend_studio/README.md`](./blend_studio/README.md).
+
 ## 开源与授权声明（双重许可）
 
 - **代码部分**：采用 [**MIT License**](./LICENSE)。

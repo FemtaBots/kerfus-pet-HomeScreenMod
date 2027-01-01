@@ -30,6 +30,13 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
+# Blend Pose Studio local installs, generated samples, and import sessions
+blend_studio/node_modules/
+blend_studio/.sessions/
+blend_studio/samples/*.blend
+blend_studio/samples/*.glb
+blend_studio/**/__pycache__/
+
 # Logs, temp files, OS artifacts & profiling
 *.log
 *.tmp
